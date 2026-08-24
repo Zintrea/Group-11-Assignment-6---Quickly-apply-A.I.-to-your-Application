@@ -4,9 +4,11 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import text
 
-st.set_page_config(page_title="MediaPipe Text Embedding", page_icon="🧩", layout="centered")
+# ตั้งค่าหน้าเว็บ
+st.set_page_config(page_title="Text Embedding App", page_icon="🧩", layout="centered")
 
 st.title("🧩 แอปพลิเคชัน Text Embedding")
+st.write("ระบบแปลงข้อความเป็นเวกเตอร์ตัวเลข (ฟีเจอร์พื้นฐาน)")
 
 MODEL_PATH = "universal_sentence_encoder.tflite"
 
@@ -21,43 +23,39 @@ def load_model():
 embedder = load_model()
 
 if embedder is None:
-    st.error(f"❌ ไม่พบไฟล์โมเดล `{MODEL_PATH}`")
+    st.error(f"❌ ไม่พบไฟล์โมเดล `{MODEL_PATH}` ในโฟลเดอร์นี้")
     st.stop()
 
-# --- สร้าง Tabs ---
-tab1, tab2 = st.tabs(["🔤 1. แปลงข้อความ", "⚖️ 2. เปรียบเทียบความเหมือน"])
+st.markdown("---")
 
-# ฟังก์ชันดึงค่า Vector อัตโนมัติ
-def get_vector(text_input):
-    result = embedder.embed(text_input)
-    emb_obj = result.embeddings[0]
-    if hasattr(emb_obj, 'float_embedding'):
-        return emb_obj.float_embedding
-    elif hasattr(emb_obj, 'embedding'):
-        return emb_obj.embedding
-    return None
+# กล่องรับข้อความ (ลองใช้ประโยคแนว Rules Horror ดูเพื่อทดสอบความหมายที่ลึกซึ้งขึ้น)
+user_input = st.text_area("📝 พิมพ์ข้อความที่ต้องการแปลง:", "ทดสอบระบบ")
 
-# ======= TAB 1: แปลงข้อความ =======
-with tab1:
-    st.header("🔤 แปลงข้อความเป็นเวกเตอร์")
-    user_input = st.text_area("📝 พิมพ์ข้อความที่ต้องการแปลง:", "ทดสอบการสร้างระบบ AI")
-
-    if st.button("🚀 สร้าง Embedding", key="btn_tab1"):
-        if user_input.strip():
-            with st.spinner("กำลังประมวลผล..."):
-                vector = get_vector(user_input)
-                if vector:
-                    st.success("✅ ประมวลผลเสร็จสมบูรณ์!")
-                    
-                    # เพิ่มผลรวมเวกเตอร์ เพื่อให้เห็นความเปลี่ยนแปลงชัดเจน
-                    st.info(f"**ข้อความที่ระบบประมวลผล:** '{user_input}'\n\n**ผลรวมค่าเวกเตอร์ทั้งหมด:** `{sum(vector):.5f}` (ถ้าข้อความต่างกัน เลขนี้ต้องเปลี่ยน)")
-                    
-                    st.write(f"**ความยาวของ Vector:** `{len(vector)}` มิติ")
-                    st.write("**ตัวอย่างค่าตัวเลข (5 มิติแรก):**")
-                    st.code(str(vector[:5]))
-                    
-                    with st.expander("ดูค่าเวกเตอร์ทั้งหมด"):
-                        st.write(vector)
-        else:
-            st.warning("⚠️ กรุณาพิมพ์ข้อความก่อนครับ")
-
+if st.button("🚀 สร้าง Embedding"):
+    if user_input.strip():
+        with st.spinner("กำลังประมวลผล..."):
+            
+            # 1. ประมวลผลข้อความผ่านโมเดล
+            result = embedder.embed(user_input)
+            
+            # 2. ดึงค่า Vector (รองรับ MediaPipe หลายเวอร์ชัน)
+            emb_obj = result.embeddings[0]
+            if hasattr(emb_obj, 'float_embedding'):
+                vector = emb_obj.float_embedding
+            else:
+                vector = emb_obj.embedding
+                
+            st.success("✅ ประมวลผลเสร็จสมบูรณ์!")
+            
+            # 3. แสดงข้อความและผลรวมตัวเลข เพื่อเช็คว่าระบบอัปเดตข้อความใหม่หรือยัง
+            st.info(f"**ข้อความที่คุณให้ประมวลผล:**\n\"{user_input}\"\n\n**ผลรวมของตัวเลขทั้งหมด:** `{sum(vector):.5f}`")
+            
+            # 4. แสดงผลลัพธ์เวกเตอร์
+            st.write(f"**ความยาวของ Vector:** `{len(vector)}` มิติ")
+            st.write("**ตัวอย่างค่าตัวเลข (5 มิติแรก):**")
+            st.code(str(vector[:5]))
+            
+            with st.expander("ดูค่าเวกเตอร์ทั้งหมด"):
+                st.write(vector)
+    else:
+        st.warning("⚠️ กรุณาพิมพ์ข้อความก่อนครับ")
