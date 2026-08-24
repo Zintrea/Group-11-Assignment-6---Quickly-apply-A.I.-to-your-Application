@@ -32,6 +32,15 @@ class ImageClassifierAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"AI Image Classifier", response.data)
 
+    def test_stylesheet_protects_dark_hidden_layout_states(self) -> None:
+        stylesheet_path = Path(__file__).absolute().parents[1] / "static" / "styles.css"
+        stylesheet = stylesheet_path.read_text(encoding="utf-8")
+
+        self.assertIn("color-scheme: dark", stylesheet)
+        self.assertIn("[hidden]", stylesheet)
+        self.assertIn("display: none !important", stylesheet)
+        self.assertIn("align-items: start", stylesheet)
+
     def test_health_reports_the_bundled_model(self) -> None:
         response = self.client.get("/health")
 

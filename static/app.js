@@ -31,12 +31,20 @@ function clearPreviewUrl() {
   }
 }
 
+function clearResults() {
+  predictionList.replaceChildren();
+  resultFilename.textContent = "";
+  results.hidden = true;
+  emptyState.hidden = false;
+}
+
 function resetSelection() {
   selectedFile = null;
   fileInput.value = "";
   clearPreviewUrl();
   preview.hidden = true;
   dropZone.hidden = false;
+  clearResults();
   setMessage();
 }
 
@@ -60,6 +68,7 @@ function selectFile(file) {
   previewName.textContent = file.name;
   dropZone.hidden = true;
   preview.hidden = false;
+  clearResults();
   setMessage("พร้อมวิเคราะห์", "success");
 }
 
