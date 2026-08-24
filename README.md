@@ -6,6 +6,12 @@ EfficientNet-Lite0 ที่ผ่านการฝึกด้วยชุด�
 
 การประมวลผลเกิดขึ้นภายในเครื่อง ไม่ต้องส่งรูปภาพไปยังบริการ AI ภายนอก
 
+## เอกสารเพิ่มเติม
+
+- [คู่มือใช้งาน](docs/GUIDE.md) — ติดตั้ง เปิดเว็บ ใช้ CLI/API และแก้ปัญหา
+- [หลักการทำงานและคำอธิบายโค้ด](docs/DEVELOP.md) — เหตุผลที่ AI จำแนกภาพได้ สถาปัตยกรรม และหน้าที่ของโค้ดแต่ละส่วน
+- [Quick Reference](docs/KNOWLEDGE.md) — ความสามารถ ค่าคงที่ endpoints คำสั่ง และ checklist แบบย่อ
+
 ## ความสามารถ
 
 - ธีมมืดสไตล์ Visual Studio Code ที่รองรับทั้ง desktop และ mobile
@@ -25,6 +31,7 @@ image_classifier.py            classifier ที่ใช้ร่วมกั�
 Image-classification.py        entry point ที่คงชื่อไฟล์เดิมของงาน
 models/efficientnet_lite0.tflite
 samples/test.jpg               รูปแอปเปิลสำหรับทดสอบ
+docs/                          คู่มือใช้งาน เอกสารเทคนิค และ quick reference
 templates/index.html
 static/app.js
 static/styles.css
