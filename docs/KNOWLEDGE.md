@@ -23,6 +23,9 @@
 
 ## คำสั่งหลัก
 
+เปิดแบบไม่ใช้คำสั่ง: ดับเบิลคลิก `เปิด Image Classifier.bat` หรือ
+`เปิด Text Embedder.bat` ตัวเปิดจะเตรียม environment และเปิด browser ให้เอง
+
 ```powershell
 # ติดตั้ง
 .\run.ps1 setup
@@ -92,6 +95,9 @@ Text Embedder ใช้ Streamlit ที่ port 8501 และยังไม�
 | `text_enbedder/Enbedder.py` | Text Embedder Streamlit UI |
 | `text_enbedder/universal_sentence_encoder.tflite` | โมเดลข้อความ |
 | `.streamlit/config.toml` | dark theme สำหรับ Streamlit |
+| `launcher.ps1` | ตรวจ environment, รอ health check และเปิด browser |
+| `เปิด Image Classifier.bat` | ตัวเปิด Image Classifier แบบดับเบิลคลิก |
+| `เปิด Text Embedder.bat` | ตัวเปิด Text Embedder แบบดับเบิลคลิก |
 | `run.ps1` | setup/web/cli/test พร้อมแก้ปัญหา Windows path |
 | `uploads/` | ไฟล์ชั่วคราว runtime; ถูก ignore โดย Git |
 
@@ -129,14 +135,15 @@ Text Embedder ใช้ Streamlit ที่ port 8501 และยังไม�
 
 ## Checklist เมื่อระบบมีปัญหา
 
-1. มี `models/efficientnet_lite0.tflite` หรือไม่
-2. เคยรัน `.\run.ps1 setup` และมี `.venv` หรือไม่
-3. `/health` ตอบ `model_available: true` หรือไม่
-4. รูปเปิดได้จริงและเป็น JPG/PNG ไม่เกิน 10 MB หรือไม่
-5. `max_results` อยู่ระหว่าง 1–10 หรือไม่
-6. มีโปรแกรมอื่นใช้ port 5000 หรือไม่
-7. รัน `.\run.ps1 test` แล้วดู test แรกที่ล้มเหลว
-8. ถ้า Text Embedder เปิดไม่ได้ ให้ตรวจ Streamlit และโมเดลด้วย `.\run.ps1 setup`
+1. ถ้าไม่ต้องการใช้ Terminal ให้ดับเบิลคลิกไฟล์ `.bat` ของโปรแกรม
+2. มี `models/efficientnet_lite0.tflite` หรือไม่
+3. เคยรัน `.\run.ps1 setup` และมี `.venv` หรือไม่
+4. `/health` ตอบ `model_available: true` หรือไม่
+5. รูปเปิดได้จริงและเป็น JPG/PNG ไม่เกิน 10 MB หรือไม่
+6. `max_results` อยู่ระหว่าง 1–10 หรือไม่
+7. มีโปรแกรมอื่นใช้ port 5000 หรือไม่
+8. รัน `.\run.ps1 test` แล้วดู test แรกที่ล้มเหลว
+9. ถ้า Text Embedder เปิดไม่ได้ ให้ตรวจ Streamlit และโมเดลด้วย `.\run.ps1 setup`
 
 ## คำศัพท์
 

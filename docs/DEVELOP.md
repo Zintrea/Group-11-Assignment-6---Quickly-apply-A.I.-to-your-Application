@@ -287,6 +287,19 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 
 สคริปต์ map path เป็น drive ชั่วคราวและตั้ง `PYTHONUTF8=1` กับ `PYTHONIOENCODING=utf-8` เพื่อรองรับ path/ข้อความภาษาไทย จากนั้นคืนค่า environment และถอด drive ใน `finally`
 
+### `launcher.ps1` และไฟล์ `.bat` — ตัวเปิดแบบดับเบิลคลิก
+
+ไฟล์ `เปิด Image Classifier.bat` และ `เปิด Text Embedder.bat` เป็น entry point สำหรับผู้ใช้ทั่วไป ทั้งสองไฟล์ส่งชนิดแอปให้ `launcher.ps1` เพื่อใช้ขั้นตอนร่วมกัน:
+
+1. ตรวจ health endpoint เพื่อไม่เปิดเซิร์ฟเวอร์ซ้ำ
+2. ตรวจ `.venv` และโฟลเดอร์แพ็กเกจหลักใน `site-packages`
+3. เรียก `run.ps1 setup` อัตโนมัติเมื่อ environment ยังไม่พร้อม
+4. สร้าง background job ที่รอ health endpoint ตอบ `200`
+5. เปิด URL ด้วย default browser เมื่อแอปพร้อม
+6. เรียก `run.ps1 web` หรือ `run.ps1 text` เพื่อคงการจัดการ short path ไว้ที่จุดเดียว
+
+ไฟล์ `.bat` เรียก PowerShell ด้วย `ExecutionPolicy Bypass` เฉพาะ process นั้น จึงไม่แก้ execution policy ถาวรของเครื่อง และจะ `pause` เฉพาะกรณีล้มเหลวเพื่อไม่ให้ข้อความ error หายไปพร้อมหน้าต่าง
+
 ### `tests/` — การทดสอบ
 
 ใช้ `unittest`, Flask test client, temporary directory และ mock เพื่อแยก tests ออกจาก inference จริงในกรณี API ส่วนใหญ่
@@ -303,6 +316,7 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 - โมเดลข้อความและ Streamlit dark theme มีอยู่
 - Text Embedder โหลดโดยไม่มี exception
 - สร้าง vector, เปรียบเทียบ similarity และสาธิตแนวโน้มอารมณ์ได้
+- launcher รองรับทั้งสองแอป มี health URL, setup fallback และเปิด browser
 
 ## ความสามารถและขอบเขต
 
