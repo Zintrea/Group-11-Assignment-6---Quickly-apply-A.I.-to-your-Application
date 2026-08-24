@@ -28,7 +28,7 @@ class TextEmbedderAppTests(unittest.TestCase):
 
     def test_text_embedding_tab_returns_a_vector(self) -> None:
         app_test = self.create_app_test()
-        app_test.text_area(key="text1").set_value("ทดสอบระบบ AI").run()
+        app_test.text_area(key="text1").set_value("Test the AI system").run()
         app_test.button(key="btn1").click().run(timeout=30)
 
         self.assertEqual(list(app_test.exception), [])
@@ -37,8 +37,8 @@ class TextEmbedderAppTests(unittest.TestCase):
 
     def test_similarity_tab_returns_a_score(self) -> None:
         app_test = self.create_app_test()
-        app_test.text_area(key="text2_1").set_value("ฉันชอบแมว").run()
-        app_test.text_area(key="text2_2").set_value("ฉันรักแมว").run()
+        app_test.text_area(key="text2_1").set_value("I like cats").run()
+        app_test.text_area(key="text2_2").set_value("I love cats").run()
         app_test.button(key="btn2").click().run(timeout=30)
 
         self.assertEqual(list(app_test.exception), [])
@@ -52,7 +52,7 @@ class TextEmbedderAppTests(unittest.TestCase):
 
     def test_sentiment_demo_returns_both_similarity_scores(self) -> None:
         app_test = self.create_app_test()
-        app_test.text_area(key="text3").set_value("วันนี้มีความสุขมาก").run()
+        app_test.text_area(key="text3").set_value("I am very happy today").run()
         app_test.button(key="btn3").click().run(timeout=30)
 
         self.assertEqual(list(app_test.exception), [])

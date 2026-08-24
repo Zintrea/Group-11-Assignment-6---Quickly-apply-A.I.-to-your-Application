@@ -31,6 +31,7 @@ EfficientNet-Lite0 และ Text Embedder สำหรับสร้างเ�
 - แปลงข้อความเป็น embedding vector
 - เปรียบเทียบความหมายของ 2 ข้อความด้วย cosine similarity
 - สาธิตแนวโน้มเชิงบวก/ลบด้วยการเทียบกับประโยคตัวอย่าง
+- แนะนำข้อความภาษาอังกฤษให้ตรงกับตัวอย่างและ anchors ของโมเดล
 - ใช้ Universal Sentence Encoder รูปแบบ TensorFlow Lite ภายในเครื่อง
 
 ## โครงสร้างสำคัญ

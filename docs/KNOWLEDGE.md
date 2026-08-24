@@ -20,6 +20,7 @@
 | งานข้อความ | สร้าง embedding, cosine similarity และ sentiment heuristic |
 | โมเดลข้อความ | Universal Sentence Encoder รูปแบบ TensorFlow Lite |
 | Text UI | Streamlit ที่ `http://localhost:8501` |
+| ภาษาที่แนะนำสำหรับ Text UI | ภาษาอังกฤษ |
 
 ## คำสั่งหลัก
 

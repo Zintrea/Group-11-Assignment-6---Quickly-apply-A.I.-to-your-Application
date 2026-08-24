@@ -82,7 +82,7 @@ Universal Sentence Encoder แปลงข้อความเป็นเว�
 
 เมื่อต้องเปรียบเทียบ 2 ข้อความ โปรแกรมใช้ `TextEmbedder.cosine_similarity()` วัดมุมระหว่างเวกเตอร์ ค่ายิ่งสูงแปลว่าทิศทางเวกเตอร์ใกล้กันมากขึ้น แต่ similarity ไม่ใช่หลักฐานว่าประโยคเหมือนกันทุกบริบท
 
-แท็บแนวโน้มอารมณ์ไม่ได้ใช้ sentiment classifier โดยตรง แต่สร้าง embedding ของข้อความผู้ใช้และประโยคตัวอย่างเชิงบวก/ลบ แล้วเลือกฝั่งที่ cosine similarity สูงกว่า ผลจึงเป็น heuristic สำหรับการสาธิตเท่านั้น
+แท็บแนวโน้มอารมณ์ไม่ได้ใช้ sentiment classifier โดยตรง แต่สร้าง embedding ของข้อความผู้ใช้และประโยคตัวอย่างเชิงบวก/ลบภาษาอังกฤษ แล้วเลือกฝั่งที่ cosine similarity สูงกว่า ผลจึงเป็น heuristic สำหรับการสาธิตเท่านั้น และหน้าเว็บแนะนำให้ใช้อินพุตภาษาอังกฤษให้สอดคล้องกับ anchors
 
 ## ลำดับการทำงานหนึ่งคำขอของ Image Classifier
 
@@ -272,7 +272,8 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 - `MODEL_PATH` อ้างจาก `Path(__file__).absolute().parent` ไม่ขึ้นกับ current working directory และไม่คลาย short drive กลับเป็น path ยาว
 - แท็บแรกเรียก `embed()` แล้วแสดง embedding vector
 - แท็บที่สองเรียก `embed()` สองครั้งและคำนวณ cosine similarity
-- แท็บที่สามเทียบข้อความกับ positive/negative anchors เพื่อสาธิต heuristic
+- ทั้งสามแท็บใช้ `st.form` เพื่อส่งค่าข้อความพร้อมการกดปุ่มในรอบเดียว
+- แท็บที่สามเทียบข้อความกับ positive/negative anchors ภาษาอังกฤษเพื่อสาธิต heuristic
 - `.streamlit/config.toml` กำหนดชุดสี dark theme สไตล์ VS Code
 
 ### `run.ps1` — ตัวเรียกงานบน Windows
