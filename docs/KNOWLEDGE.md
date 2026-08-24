@@ -1,4 +1,4 @@
-# AI Image Classifier — Quick Reference
+# MediaPipe AI Applications — Quick Reference
 
 เอกสารนี้เป็นสรุปสำหรับค้นหาค่า คำสั่ง และหน้าที่ของไฟล์อย่างรวดเร็ว รายละเอียดการใช้งานอยู่ที่ [GUIDE.md](GUIDE.md) และหลักการ/คำอธิบายโค้ดอยู่ที่ [DEVELOP.md](DEVELOP.md)
 
@@ -17,6 +17,9 @@
 | การประมวลผล | ในเครื่องที่รัน Flask ไม่มี external AI API |
 | Theme | Dark theme สไตล์ VS Code และ responsive |
 | การเก็บรูป | บันทึกชั่วคราวด้วย UUID แล้วลบใน `finally` |
+| งานข้อความ | สร้าง embedding, cosine similarity และ sentiment heuristic |
+| โมเดลข้อความ | Universal Sentence Encoder รูปแบบ TensorFlow Lite |
+| Text UI | Streamlit ที่ `http://localhost:8501` |
 
 ## คำสั่งหลัก
 
@@ -26,6 +29,9 @@
 
 # เปิดเว็บ http://127.0.0.1:5000
 .\run.ps1 web
+
+# เปิด Text Embedder http://localhost:8501
+.\run.ps1 text
 
 # จำแนกรูป samples/test.jpg ผ่าน CLI
 .\run.ps1 cli
@@ -41,6 +47,8 @@
 | `GET` | `/` | ไม่มี | HTML `200` | หน้าเว็บหลัก |
 | `GET` | `/health` | ไม่มี | JSON `200` | ตรวจว่ามีไฟล์โมเดล |
 | `POST` | `/classify` | multipart `image`, `max_results` | JSON `200` | จำแนกรูป |
+
+Text Embedder ใช้ Streamlit ที่ port 8501 และยังไม่มี JSON endpoint
 
 ### HTTP status ที่ควรรู้
 
@@ -64,6 +72,7 @@
 | `image_classifier.py` | `TEST_IMAGE_PATH` | `samples/test.jpg` |
 | `image_classifier.py` | `MIN_RESULTS` | 1 |
 | `image_classifier.py` | `MAX_RESULTS` | 10 |
+| `text_enbedder/Enbedder.py` | `MODEL_PATH` | `text_enbedder/universal_sentence_encoder.tflite` |
 
 ## แผนที่ไฟล์
 
@@ -79,6 +88,10 @@
 | `static/app.js` | เลือกรูป ส่ง API และ render ผล |
 | `static/styles.css` | dark theme และ responsive layout |
 | `tests/test_app.py` | unit/API/layout regression tests |
+| `tests/test_text_embedder.py` | Streamlit interaction/model/theme tests |
+| `text_enbedder/Enbedder.py` | Text Embedder Streamlit UI |
+| `text_enbedder/universal_sentence_encoder.tflite` | โมเดลข้อความ |
+| `.streamlit/config.toml` | dark theme สำหรับ Streamlit |
 | `run.ps1` | setup/web/cli/test พร้อมแก้ปัญหา Windows path |
 | `uploads/` | ไฟล์ชั่วคราว runtime; ถูก ignore โดย Git |
 
@@ -95,6 +108,9 @@
 | `app.js: selectFile()` | ตรวจไฟล์และสร้าง preview |
 | `app.js: renderPredictions()` | สร้างรายการผลลัพธ์อย่างปลอดภัย |
 | `app.js: updateHealth()` | แสดงสถานะโมเดลบนหน้าเว็บ |
+| `Enbedder.load_model()` | โหลดและ cache MediaPipe Text Embedder |
+| `TextEmbedder.embed()` | แปลงข้อความเป็น embedding |
+| `TextEmbedder.cosine_similarity()` | เปรียบเทียบ embedding สองรายการ |
 
 ## โครงสร้าง JSON
 
@@ -120,6 +136,7 @@
 5. `max_results` อยู่ระหว่าง 1–10 หรือไม่
 6. มีโปรแกรมอื่นใช้ port 5000 หรือไม่
 7. รัน `.\run.ps1 test` แล้วดู test แรกที่ล้มเหลว
+8. ถ้า Text Embedder เปิดไม่ได้ ให้ตรวจ Streamlit และโมเดลด้วย `.\run.ps1 setup`
 
 ## คำศัพท์
 
@@ -136,3 +153,6 @@
 | Label | ชื่อหมวดหมู่ที่ผูกกับ output ของโมเดล |
 | ImageNet | ชุดข้อมูล/ชุดหมวดหมู่ที่ใช้ฝึกโมเดลนี้ |
 | Object detection | หาชนิดและตำแหน่งวัตถุ ซึ่งโปรแกรมรุ่นนี้ไม่ได้ทำ |
+| Text embedding | เวกเตอร์หลายมิติที่แทนลักษณะเชิงความหมายของข้อความ |
+| Cosine similarity | คะแนนเปรียบเทียบทิศทางของเวกเตอร์ ยิ่งสูงยิ่งใกล้กัน |
+| Heuristic | กฎประมาณเพื่อสาธิต ไม่ใช่โมเดลที่รับประกันความแม่นยำ |

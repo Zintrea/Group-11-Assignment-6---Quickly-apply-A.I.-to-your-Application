@@ -1,8 +1,8 @@
 # หลักการทำงานและคำอธิบายโค้ด
 
-เอกสารนี้อธิบายว่าโปรแกรมจำแนกรูปภาพได้อย่างไร ข้อมูลไหลผ่านส่วนต่าง ๆ อย่างไร และแต่ละไฟล์ในโค้ดมีหน้าที่อะไร สำหรับขั้นตอนการใช้งานจริงให้อ่าน [GUIDE.md](GUIDE.md) และดูค่าที่ต้องค้นหาเร็ว ๆ ได้ที่ [KNOWLEDGE.md](KNOWLEDGE.md)
+เอกสารนี้อธิบายทั้ง Image Classification และ Text Embedding ว่าข้อมูลไหลผ่านส่วนต่าง ๆ อย่างไร และแต่ละไฟล์ในโค้ดมีหน้าที่อะไร สำหรับขั้นตอนการใช้งานจริงให้อ่าน [GUIDE.md](GUIDE.md) และดูค่าที่ต้องค้นหาเร็ว ๆ ได้ที่ [KNOWLEDGE.md](KNOWLEDGE.md)
 
-## ภาพรวมสถาปัตยกรรม
+## ภาพรวมสถาปัตยกรรม Image Classifier
 
 โปรแกรมแบ่งเป็น 4 ชั้น:
 
@@ -24,7 +24,21 @@ flowchart LR
 - `image_classifier.py` เป็น service กลางที่ใช้ได้ทั้งเว็บและ CLI
 - MediaPipe โหลดและเรียกโมเดล TensorFlow Lite เพื่อทำ inference
 
-โปรเจกต์นี้ไม่ได้ฝึกโมเดลใหม่ขณะใช้งาน แต่ใช้โมเดลที่ฝึกเสร็จแล้วเพื่อทำ **inference** หรือการทำนายภาพใหม่
+## ภาพรวมสถาปัตยกรรม Text Embedder
+
+```mermaid
+flowchart LR
+    U[ผู้ใช้] --> ST[Streamlit UI<br/>text_enbedder/Enbedder.py]
+    ST -->|ข้อความ| MP[MediaPipe Text Embedder]
+    MP --> USE[Universal Sentence Encoder<br/>TensorFlow Lite]
+    USE -->|embedding vector| MP
+    MP --> ST
+    ST -->|vector / cosine similarity / heuristic| U
+```
+
+Text Embedder เป็นเว็บ Streamlit แยกจาก Flask แต่ใช้ virtual environment และ MediaPipe ชุดเดียวกัน `MODEL_PATH` สร้างจากตำแหน่งของ `Enbedder.py` จึงหาโมเดลได้ไม่ว่าจะเรียกโปรแกรมจาก directory ใด และใช้ `absolute()` เพื่อคง short drive ที่ `run.ps1` สร้างบน Windows
+
+โปรเจกต์นี้ไม่ได้ฝึกโมเดลใหม่ขณะใช้งาน แต่ใช้โมเดลที่ฝึกเสร็จแล้วเพื่อทำ **inference** ทั้งกับรูปและข้อความ
 
 ## ทำไม AI จึงจำแนกรูปภาพได้
 
@@ -62,7 +76,15 @@ EfficientNet ออกแบบการขยายความลึก คว
 
 คะแนนสูงหมายถึงโมเดลเห็นรูปแบบที่สอดคล้องกับหมวดหมู่นั้นมากกว่า ไม่ได้พิสูจน์ว่าคำตอบถูกต้องแน่นอน
 
-## ลำดับการทำงานหนึ่งคำขอ
+## ทำไม Text Embedder จึงเปรียบเทียบข้อความได้
+
+Universal Sentence Encoder แปลงข้อความเป็นเวกเตอร์หลายมิติที่เก็บลักษณะเชิงความหมาย MediaPipe จัดการ tokenization และ tensor preprocessing ภายใน `embed()` โปรแกรมจึงส่งข้อความ `str` เข้าโมเดลได้โดยตรง
+
+เมื่อต้องเปรียบเทียบ 2 ข้อความ โปรแกรมใช้ `TextEmbedder.cosine_similarity()` วัดมุมระหว่างเวกเตอร์ ค่ายิ่งสูงแปลว่าทิศทางเวกเตอร์ใกล้กันมากขึ้น แต่ similarity ไม่ใช่หลักฐานว่าประโยคเหมือนกันทุกบริบท
+
+แท็บแนวโน้มอารมณ์ไม่ได้ใช้ sentiment classifier โดยตรง แต่สร้าง embedding ของข้อความผู้ใช้และประโยคตัวอย่างเชิงบวก/ลบ แล้วเลือกฝั่งที่ cosine similarity สูงกว่า ผลจึงเป็น heuristic สำหรับการสาธิตเท่านั้น
+
+## ลำดับการทำงานหนึ่งคำขอของ Image Classifier
 
 ```mermaid
 sequenceDiagram
@@ -243,18 +265,29 @@ CSS กำหนดชุดสีเข้มสไตล์ VS Code, card, dro
 
 layout หลักจัด card ให้อยู่ด้านบนด้วย `align-items: start` ทำให้ความสูงของฝั่งผลลัพธ์ไม่ดึง card อัปโหลดให้ยืดผิดรูปหลังวางภาพ
 
+### `text_enbedder/Enbedder.py` — Text Embedder Streamlit UI
+
+ไฟล์นี้สร้าง MediaPipe `TextEmbedder` จาก Universal Sentence Encoder และ cache resource ด้วย `st.cache_resource` เพื่อไม่โหลดโมเดลใหม่ทุกครั้งที่ผู้ใช้เปลี่ยน widget
+
+- `MODEL_PATH` อ้างจาก `Path(__file__).absolute().parent` ไม่ขึ้นกับ current working directory และไม่คลาย short drive กลับเป็น path ยาว
+- แท็บแรกเรียก `embed()` แล้วแสดง embedding vector
+- แท็บที่สองเรียก `embed()` สองครั้งและคำนวณ cosine similarity
+- แท็บที่สามเทียบข้อความกับ positive/negative anchors เพื่อสาธิต heuristic
+- `.streamlit/config.toml` กำหนดชุดสี dark theme สไตล์ VS Code
+
 ### `run.ps1` — ตัวเรียกงานบน Windows
 
-รองรับ 4 action:
+รองรับ 5 action:
 
 - `setup`: สร้าง `.venv` และติดตั้ง dependencies
 - `web`: รัน `app.py`
+- `text`: รัน `text_enbedder/Enbedder.py` ด้วย Streamlit ที่ port 8501
 - `cli`: รัน `Image-classification.py`
 - `test`: รัน `unittest` ทั้งหมด
 
 สคริปต์ map path เป็น drive ชั่วคราวและตั้ง `PYTHONUTF8=1` กับ `PYTHONIOENCODING=utf-8` เพื่อรองรับ path/ข้อความภาษาไทย จากนั้นคืนค่า environment และถอด drive ใน `finally`
 
-### `tests/test_app.py` — การทดสอบ
+### `tests/` — การทดสอบ
 
 ใช้ `unittest`, Flask test client, temporary directory และ mock เพื่อแยก tests ออกจาก inference จริงในกรณี API ส่วนใหญ่
 
@@ -267,6 +300,9 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 - response สำเร็จมี predictions
 - ไฟล์ชั่วคราวถูกลบหลังสำเร็จและล้มเหลว
 - request เกินขนาดตอบ `413`
+- โมเดลข้อความและ Streamlit dark theme มีอยู่
+- Text Embedder โหลดโดยไม่มี exception
+- สร้าง vector, เปรียบเทียบ similarity และสาธิตแนวโน้มอารมณ์ได้
 
 ## ความสามารถและขอบเขต
 
@@ -280,6 +316,10 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 - ตรวจความพร้อมของไฟล์โมเดล
 - ลบไฟล์อัปโหลดชั่วคราวหลัง request
 - รองรับ desktop/mobile และ keyboard interaction พื้นฐาน
+- สร้าง embedding vector จากข้อความ
+- เปรียบเทียบความหมายของสองข้อความด้วย cosine similarity
+- สาธิตแนวโน้มอารมณ์จาก positive/negative anchors
+- ใช้ Text Embedder ผ่าน Streamlit dark theme
 
 ### สิ่งที่ยังไม่ใช่ความสามารถของรุ่นนี้
 
@@ -291,8 +331,10 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 - ไม่มีระบบผู้ใช้ ฐานข้อมูล ประวัติผล หรือ cloud deployment
 - ไม่ตรวจเนื้อหาไฟล์ด้วย MIME/magic bytes ก่อนส่งให้ decoder
 - health check ยังไม่ยืนยันว่าโมเดลเปิดและ inference ได้จริง
+- Text Embedder ไม่มี JSON API หรือ CLI ในรุ่นนี้
+- แท็บแนวโน้มอารมณ์ไม่ใช่ sentiment classifier ที่ผ่านการประเมินความแม่นยำ
 
-## ข้อจำกัดที่ทำให้ทำนายผิดได้
+## ข้อจำกัดของผลลัพธ์โมเดล
 
 - หมวดหมู่จริงไม่มีใน ImageNet labels ของโมเดล
 - วัตถุเล็กเกินไปหรือมีหลายวัตถุเด่นในภาพเดียว
@@ -300,6 +342,8 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 - ฉากหลังมีลักษณะที่โมเดลเคยเชื่อมโยงกับหมวดหมู่อื่น
 - ความเอนเอียงหรือการกระจายข้อมูลในชุดฝึกไม่ตรงกับโลกจริง
 - คะแนนอันดับต้น ๆ ใกล้กันมาก
+- similarity ของข้อความอาจสูงเพราะใช้หัวข้อหรือคำร่วมกัน แม้เจตนาต่างกัน
+- ภาษา ประโยคประชด และบริบทที่ไม่อยู่ในข้อความอาจทำให้ heuristic อารมณ์ผิด
 
 หากโจทย์ต้องจำแนกคลาสเฉพาะ เช่น ประเภทสินค้าในมหาวิทยาลัย ควรสร้าง dataset ของคลาสเหล่านั้นและฝึก custom model ที่มี metadata ตรงตาม MediaPipe Image Classifier
 
@@ -312,11 +356,15 @@ layout หลักจัด card ให้อยู่ด้านบนด้�
 5. แยก error ภาพเสียออกจาก internal error เพื่อคืน `400` ที่สื่อความหมายกว่า
 6. รองรับ custom model และ label ภาษาไทย
 7. หากต้องการตำแหน่งวัตถุ ให้เปลี่ยนหรือเพิ่ม Object Detector แทนการใช้ classifier อย่างเดียว
+8. หากต้องการวิเคราะห์อารมณ์จริง ให้ใช้ Text Classifier ที่ฝึกกับ sentiment dataset และมีชุดประเมินแยก
 
 ## แหล่งอ้างอิงทางเทคนิค
 
 - [Google AI Edge — Image classification task guide](https://developers.google.com/edge/mediapipe/solutions/vision/image_classifier)
 - [Google AI Edge — Image classification guide for Python](https://developers.google.com/edge/mediapipe/solutions/vision/image_classifier/python)
 - [Google AI Edge — Python ImageClassifier API](https://ai.google.dev/edge/api/mediapipe/python/mp/tasks/vision/ImageClassifier)
+- [Google AI Edge — Text embedding guide for Python](https://developers.google.com/edge/mediapipe/solutions/text/text_embedder/python)
+- [Google AI Edge — Python TextEmbedder API](https://ai.google.dev/edge/api/mediapipe/python/mp/tasks/text/TextEmbedder)
+- [Streamlit — App testing](https://docs.streamlit.io/develop/api-reference/app-testing)
 - [EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks](https://arxiv.org/abs/1905.11946)
 - [ImageNet](https://www.image-net.org/)

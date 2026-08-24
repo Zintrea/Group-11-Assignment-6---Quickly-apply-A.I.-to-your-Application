@@ -1,6 +1,6 @@
 import streamlit as st
-import os
-import mediapipe as mp
+from pathlib import Path
+
 from mediapipe.tasks import python
 from mediapipe.tasks.python import text
 
@@ -9,26 +9,26 @@ st.set_page_config(page_title="Text Embedding & Similarity", page_icon="🧩", l
 st.title("🧩 ระบบวิเคราะห์ข้อความด้วย AI")
 st.write("แปลงข้อความเป็นเวกเตอร์ เปรียบเทียบความหมาย และวิเคราะห์อารมณ์")
 
-MODEL_PATH = "universal_sentence_encoder.tflite"
+MODEL_PATH = Path(__file__).absolute().parent / "universal_sentence_encoder.tflite"
 
 @st.cache_resource
 def load_model():
-    if not os.path.exists(MODEL_PATH):
+    if not MODEL_PATH.is_file():
         return None
-    base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+    base_options = python.BaseOptions(model_asset_path=str(MODEL_PATH))
     options = text.TextEmbedderOptions(base_options=base_options)
     return text.TextEmbedder.create_from_options(options)
 
 embedder = load_model()
 
 if embedder is None:
-    st.error(f"❌ ไม่พบไฟล์โมเดล `{MODEL_PATH}`")
+    st.error(f"❌ ไม่พบไฟล์โมเดล `{MODEL_PATH.name}`")
     st.stop()
 
 st.markdown("---")
 
 # เพิ่มแท็บที่ 3 เข้าไปตรงนี้ครับ
-tab1, tab2, tab3 = st.tabs(["🔤 1. แปลงข้อความเป็นตัวเลข", "⚖️ 2. เปรียบเทียบ 2 ประโยค", "🧠 3. วิเคราะห์อารมณ์ (บวก/ลบ)"])
+tab1, tab2, tab3 = st.tabs(["🔤 1. แปลงข้อความเป็นตัวเลข", "⚖️ 2. เปรียบเทียบ 2 ประโยค", "🧠 3. แนวโน้มอารมณ์ (ทดลอง)"])
 
 # ==========================================
 # แท็บที่ 1: แปลงข้อความเป็น Vector (ฟีเจอร์เดิม)
@@ -93,8 +93,8 @@ with tab2:
 # แท็บที่ 3: วิเคราะห์อารมณ์ (ฟีเจอร์ใหม่ที่เพิ่มเข้ามา)
 # ==========================================
 with tab3:
-    st.header("วิเคราะห์อารมณ์ความรู้สึก")
-    st.write("ระบบจะเปรียบเทียบข้อความของคุณกับประโยคมาตรฐาน เพื่อดูว่ามีแนวโน้มไปทางบวกหรือลบ")
+    st.header("ประเมินแนวโน้มอารมณ์แบบ Similarity")
+    st.write("ระบบเปรียบเทียบข้อความกับประโยคตัวอย่างเชิงบวกและลบ ฟีเจอร์นี้เป็น heuristic สำหรับการสาธิต ไม่ใช่โมเดลวิเคราะห์อารมณ์โดยตรง")
 
     user_sentiment = st.text_area("📝 พิมพ์ข้อความที่ต้องการวิเคราะห์อารมณ์:", "", key="text3")
 
@@ -118,9 +118,9 @@ with tab3:
                 # 4. แสดงผลลัพธ์
                 st.markdown("### 📊 ผลการวิเคราะห์:")
                 if sim_pos > sim_neg:
-                    st.success("🟢 **แนวโน้มของข้อความ: เชิงบวก (Positive)**")
+                    st.success("🟢 **แนวโน้มจากประโยคตัวอย่าง: เชิงบวก (Positive)**")
                 else:
-                    st.error("🔴 **แนวโน้มของข้อความ: เชิงลบ (Negative)**")
+                    st.error("🔴 **แนวโน้มจากประโยคตัวอย่าง: เชิงลบ (Negative)**")
                     
                 st.info(f"**คะแนนความคล้ายคลึง:**\n- ความเป็นเชิงบวก: `{sim_pos*100:.2f}%`\n- ความเป็นเชิงลบ: `{sim_neg*100:.2f}%`")
         else:
