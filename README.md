@@ -50,7 +50,24 @@ static/app.js
 static/styles.css
 tests/test_app.py
 tests/test_text_embedder.py
+tests/test_launchers.py
+launcher.ps1                    ตัวเปิดโปรแกรมร่วมสำหรับ Windows
+เปิด Image Classifier.bat       ดับเบิลคลิกเพื่อเปิดเว็บจำแนกรูป
+เปิด Text Embedder.bat          ดับเบิลคลิกเพื่อเปิดเว็บข้อความ
 ```
+
+## เปิดใช้งานแบบไม่ต้องพิมพ์คำสั่ง (แนะนำ)
+
+ดับเบิลคลิกไฟล์ที่ต้องการจากโฟลเดอร์โปรเจกต์:
+
+- `เปิด Image Classifier.bat` เปิด [http://127.0.0.1:5000](http://127.0.0.1:5000)
+- `เปิด Text Embedder.bat` เปิด [http://localhost:8501](http://localhost:8501)
+
+ครั้งแรกอาจใช้เวลาหลายนาที เพราะตัวเปิดโปรแกรมจะสร้าง `.venv` และติดตั้ง dependencies
+ให้โดยอัตโนมัติหากยังไม่พร้อม เมื่อเซิร์ฟเวอร์พร้อม เบราว์เซอร์จะเปิดเอง
+ให้เปิดหน้าต่างตัวเปิดโปรแกรมค้างไว้ และปิดหน้าต่างนั้นเมื่อต้องการหยุดโปรแกรม
+
+ขั้นตอนด้านล่างเป็นวิธีใช้ PowerShell สำหรับผู้พัฒนาหรือการแก้ปัญหา
 
 ## ติดตั้งบน Windows PowerShell
 
@@ -142,7 +159,7 @@ curl.exe -X POST -F "image=@samples/test.jpg" -F "max_results=3" http://127.0.0.
 ```
 
 การทดสอบครอบคลุมหน้าเว็บภาพ, health check, validation/API, การลบไฟล์ชั่วคราว,
-การโหลด Text Embedder และการใช้งานครบทั้ง 3 แท็บ
+การโหลด Text Embedder, การใช้งานครบทั้ง 3 แท็บ และสัญญาการทำงานของ launcher
 
 ## แหล่งอ้างอิง
 
