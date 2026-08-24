@@ -1,12 +1,20 @@
-# Group 11 — AI Image Classifier
+# Group 11 — MediaPipe AI Applications
 
-เว็บแอปสำหรับจำแนกรูปภาพด้วย MediaPipe Image Classifier และโมเดล
-EfficientNet-Lite0 ที่ผ่านการฝึกด้วยชุดข้อมูล ImageNet ผู้ใช้สามารถอัปโหลดรูปผ่าน
-หน้าเว็บหรือเรียก JSON API และรับผลลัพธ์ที่เรียงตามคะแนนความมั่นใจได้
+โปรเจกต์รวมเว็บแอป AI 2 ส่วน: Image Classifier สำหรับจำแนกรูปภาพด้วย
+EfficientNet-Lite0 และ Text Embedder สำหรับสร้างเวกเตอร์ข้อความ เปรียบเทียบ
+ความหมาย และสาธิตการประเมินแนวโน้มอารมณ์ด้วย cosine similarity
 
-การประมวลผลเกิดขึ้นภายในเครื่อง ไม่ต้องส่งรูปภาพไปยังบริการ AI ภายนอก
+โมเดลทั้งสองประมวลผลภายในเครื่อง ไม่ต้องส่งรูปหรือข้อความไปยังบริการ AI ภายนอก
+
+## เอกสารเพิ่มเติม
+
+- [คู่มือใช้งาน](docs/GUIDE.md) — ติดตั้ง เปิดเว็บ ใช้ CLI/API และแก้ปัญหา
+- [หลักการทำงานและคำอธิบายโค้ด](docs/DEVELOP.md) — หลักการ Image Classification/Text Embedding สถาปัตยกรรม และหน้าที่ของโค้ด
+- [Quick Reference](docs/KNOWLEDGE.md) — ความสามารถ ค่าคงที่ endpoints คำสั่ง และ checklist แบบย่อ
 
 ## ความสามารถ
+
+### Image Classifier
 
 - ธีมมืดสไตล์ Visual Studio Code ที่รองรับทั้ง desktop และ mobile
 - หน้าเว็บแบบ responsive สำหรับเลือก ลากวาง และดูตัวอย่างรูปภาพ
@@ -17,6 +25,14 @@ EfficientNet-Lite0 ที่ผ่านการฝึกด้วยชุด�
 - health check สำหรับตรวจสอบความพร้อมของโมเดล
 - CLI สำหรับทดสอบโมเดลด้วยรูปตัวอย่าง
 
+### Text Embedder
+
+- ธีมมืดชุดสีเดียวกับ Visual Studio Code ผ่าน Streamlit
+- แปลงข้อความเป็น embedding vector
+- เปรียบเทียบความหมายของ 2 ข้อความด้วย cosine similarity
+- สาธิตแนวโน้มเชิงบวก/ลบด้วยการเทียบกับประโยคตัวอย่าง
+- ใช้ Universal Sentence Encoder รูปแบบ TensorFlow Lite ภายในเครื่อง
+
 ## โครงสร้างสำคัญ
 
 ```text
@@ -25,10 +41,15 @@ image_classifier.py            classifier ที่ใช้ร่วมกั�
 Image-classification.py        entry point ที่คงชื่อไฟล์เดิมของงาน
 models/efficientnet_lite0.tflite
 samples/test.jpg               รูปแอปเปิลสำหรับทดสอบ
+docs/                          คู่มือใช้งาน เอกสารเทคนิค และ quick reference
+text_enbedder/Enbedder.py      Streamlit Text Embedder UI
+text_enbedder/universal_sentence_encoder.tflite
+.streamlit/config.toml         VS Code dark theme สำหรับ Streamlit
 templates/index.html
 static/app.js
 static/styles.css
 tests/test_app.py
+tests/test_text_embedder.py
 ```
 
 ## ติดตั้งบน Windows PowerShell
@@ -49,9 +70,9 @@ tests/test_app.py
 powershell -ExecutionPolicy Bypass -File .\run.ps1 setup
 ```
 
-ผลที่คาดหวังคือ Flask และ MediaPipe ติดตั้งสำเร็จโดยไม่มีข้อความ error
+ผลที่คาดหวังคือ Flask, MediaPipe และ Streamlit ติดตั้งสำเร็จโดยไม่มีข้อความ error
 
-## เปิดเว็บแอป
+## เปิด Image Classifier
 
 ```powershell
 .\run.ps1 web
@@ -62,7 +83,19 @@ powershell -ExecutionPolicy Bypass -File .\run.ps1 setup
 
 หยุดเซิร์ฟเวอร์ด้วย `Ctrl+C`
 
-## ทดลองผ่าน CLI
+## เปิด Text Embedder
+
+```powershell
+.\run.ps1 text
+```
+
+เมื่อเห็น `Local URL: http://localhost:8501` ให้เปิด
+[http://localhost:8501](http://localhost:8501) ฟีเจอร์มี 3 แท็บสำหรับสร้างเวกเตอร์,
+เปรียบเทียบข้อความ และสาธิตแนวโน้มอารมณ์
+
+หยุดเซิร์ฟเวอร์ด้วย `Ctrl+C`
+
+## ทดลอง Image Classifier ผ่าน CLI
 
 ```powershell
 .\run.ps1 cli
@@ -108,10 +141,12 @@ curl.exe -X POST -F "image=@samples/test.jpg" -F "max_results=3" http://127.0.0.
 .\run.ps1 test
 ```
 
-การทดสอบครอบคลุมหน้าเว็บ, health check, การตรวจชนิด/ขนาดไฟล์,
-พารามิเตอร์จำนวนผลลัพธ์, response ของ API และการลบไฟล์ชั่วคราว
+การทดสอบครอบคลุมหน้าเว็บภาพ, health check, validation/API, การลบไฟล์ชั่วคราว,
+การโหลด Text Embedder และการใช้งานครบทั้ง 3 แท็บ
 
 ## แหล่งอ้างอิง
 
 - [MediaPipe Image classification guide for Python](https://developers.google.com/edge/mediapipe/solutions/vision/image_classifier/python)
 - [MediaPipe Image Classifier overview](https://developers.google.com/edge/mediapipe/solutions/vision/image_classifier)
+- [MediaPipe Text embedding guide for Python](https://developers.google.com/edge/mediapipe/solutions/text/text_embedder/python)
+- [Streamlit command-line installation](https://docs.streamlit.io/get-started/installation/command-line)
