@@ -1,7 +1,7 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title Image Classifier Launcher
+title Unified Flask AI Lab Launcher
 cd /d "%~dp0"
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0launcher.ps1" -App image
@@ -9,7 +9,7 @@ set "taskExitCode=%ERRORLEVEL%"
 
 if not "%taskExitCode%"=="0" (
     echo.
-    echo Unable to open Image Classifier. Review the error above.
+    echo Unable to open Unified Flask AI Lab. Review the error above.
     pause
 )
 

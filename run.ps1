@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("setup", "web", "text", "cli", "test")]
+    [ValidateSet("setup", "web", "cli", "test")]
     [string]$Action = "web"
 )
 
@@ -53,9 +53,6 @@ try {
         }
         "web" {
             & "$taskDrive\.venv\Scripts\python.exe" app.py
-        }
-        "text" {
-            & "$taskDrive\.venv\Scripts\python.exe" -m streamlit run text_enbedder/Enbedder.py --server.headless true --server.port 8501 --browser.gatherUsageStats false
         }
         "cli" {
             & "$taskDrive\.venv\Scripts\python.exe" Image-classification.py

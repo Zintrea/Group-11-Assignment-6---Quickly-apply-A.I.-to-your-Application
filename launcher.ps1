@@ -15,22 +15,22 @@ $taskBrowserJob = $null
 $taskAppConfig = switch ($App) {
     "image" {
         @{
-            DisplayName = "Image Classifier"
+            DisplayName = "Unified Flask AI Lab"
             RunAction = "web"
             BrowserUrl = "http://127.0.0.1:5000"
             HealthUrl = "http://127.0.0.1:5000/health"
-            HealthMarker = "efficientnet_lite0.tflite"
-            RequiredPackages = @("flask", "mediapipe")
+            HealthMarker = "universal_sentence_encoder.tflite"
+            RequiredPackages = @("flask", "mediapipe", "cv2")
         }
     }
     "text" {
         @{
-            DisplayName = "Text Embedder"
-            RunAction = "text"
-            BrowserUrl = "http://localhost:8501"
-            HealthUrl = "http://127.0.0.1:8501/_stcore/health"
-            HealthMarker = "ok"
-            RequiredPackages = @("mediapipe", "streamlit")
+            DisplayName = "Unified Flask AI Lab"
+            RunAction = "web"
+            BrowserUrl = "http://127.0.0.1:5000"
+            HealthUrl = "http://127.0.0.1:5000/health"
+            HealthMarker = "universal_sentence_encoder.tflite"
+            RequiredPackages = @("flask", "mediapipe", "cv2")
         }
     }
 }
@@ -69,7 +69,7 @@ function Invoke-TaskRunScript {
     $taskPreviousErrorActionPreference = $ErrorActionPreference
 
     try {
-        # Flask, Streamlit and MediaPipe may write normal startup messages to
+        # Flask, OpenCV and MediaPipe may write normal startup messages to
         # stderr. Keep those messages visible without treating them as a
         # terminating PowerShell error.
         $ErrorActionPreference = "Continue"
