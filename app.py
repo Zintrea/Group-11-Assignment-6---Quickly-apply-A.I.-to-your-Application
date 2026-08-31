@@ -62,10 +62,13 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
 
     def render_page(**context):
         defaults = {
+            "max_upload_bytes": application.config["MAX_CONTENT_LENGTH"],
             "max_upload_mb": application.config["MAX_CONTENT_LENGTH"]
             // (1024 * 1024),
             "image_result": None,
             "image_error": None,
+            "embedding_result": None,
+            "embedding_error": None,
             "comparison_result": None,
             "comparison_error": None,
             "sentiment_result": None,
@@ -134,6 +137,44 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 comparison_error="text comparison failed",
             ), 500
 
+    @application.post("/api/compare")
+    def compare_api():
+        first, second = read_text_pair()
+        try:
+            similarity = text_service().compare(first, second)
+            return jsonify(
+                {
+                    "first_text": first,
+                    "second_text": second,
+                    "similarity": similarity,
+                    "percent": similarity * 100,
+                }
+            )
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
+        except Exception:
+            application.logger.exception("Text comparison API failed")
+            return jsonify({"error": "text comparison failed"}), 500
+
+    @application.post("/embed")
+    def embed_api():
+        value = read_text_value("text")
+        try:
+            vector = text_service().embed(value)
+            return jsonify(
+                {
+                    "text": value,
+                    "dimension": len(vector),
+                    "sum": sum(vector),
+                    "vector": vector,
+                }
+            )
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
+        except Exception:
+            application.logger.exception("Text embedding API failed")
+            return jsonify({"error": "text embedding failed"}), 500
+
     @application.post("/sentiment")
     def sentiment_form():
         value = request.form.get("sentiment_text", "").strip()
@@ -155,12 +196,26 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 sentiment_error="sentiment analysis failed",
             ), 500
 
+    @application.post("/api/sentiment")
+    def sentiment_api():
+        value = read_text_value("text", fallback="sentiment_text")
+        try:
+            result = text_service().sentiment(value)
+            return jsonify({"text": value, **result})
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
+        except Exception:
+            application.logger.exception("Sentiment API failed")
+            return jsonify({"error": "sentiment analysis failed"}), 500
+
     @application.get("/video-feed")
     def video_feed():
         try:
+            application.extensions["camera_state"] = "active"
             frames = camera_stream().generate()
         except Exception:
             application.logger.exception("Webcam initialization failed")
+            application.extensions["camera_state"] = "unavailable"
             frames = iter(
                 [CameraStream._encode_error_frame("Webcam unavailable")]
             )
@@ -174,6 +229,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         image_available = IMAGE_MODEL_PATH.is_file()
         text_available = TEXT_MODEL_PATH.is_file()
         models_available = image_available and text_available
+        camera_state = application.extensions.get("camera_state", "idle")
         return jsonify(
             {
                 "status": "ok" if models_available else "unavailable",
@@ -181,6 +237,13 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 "model_available": image_available,
                 "text_model": TEXT_MODEL_PATH.name,
                 "text_model_available": text_available,
+                "camera": camera_state,
+                "components": {
+                    "flask": "ok",
+                    "image_model": "ok" if image_available else "unavailable",
+                    "text_model": "ok" if text_available else "unavailable",
+                    "camera": camera_state,
+                },
             }
         ), 200 if models_available else 503
 
@@ -228,6 +291,30 @@ def parse_max_results(value: str | int) -> int:
             f"max_results must be between {MIN_RESULTS} and {MAX_RESULTS}"
         )
     return max_results
+
+
+def read_text_value(primary: str, fallback: str | None = None) -> str:
+    payload = request.get_json(silent=True) or {}
+    if isinstance(payload, dict) and primary in payload:
+        return str(payload.get(primary) or "").strip()
+    if fallback and isinstance(payload, dict) and fallback in payload:
+        return str(payload.get(fallback) or "").strip()
+    return request.form.get(
+        primary, request.form.get(fallback or primary, "")
+    ).strip()
+
+
+def read_text_pair() -> tuple[str, str]:
+    payload = request.get_json(silent=True) or {}
+    if isinstance(payload, dict) and payload:
+        return (
+            str(payload.get("first_text") or "").strip(),
+            str(payload.get("second_text") or "").strip(),
+        )
+    return (
+        request.form.get("first_text", "").strip(),
+        request.form.get("second_text", "").strip(),
+    )
 
 
 def decode_uploaded_image():

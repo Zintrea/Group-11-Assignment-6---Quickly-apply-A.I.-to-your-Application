@@ -17,6 +17,11 @@ class FakeImageService:
 
 
 class FakeTextService:
+    def embed(self, value):
+        if not value:
+            raise ValueError("text is required")
+        return [0.25, 0.5, 0.75]
+
     def compare(self, first, second):
         if not first or not second:
             raise ValueError("both texts are required")
@@ -57,16 +62,27 @@ class UnifiedFlaskAppTests(unittest.TestCase):
         )
         self.client = self.app.test_client()
 
-    def test_home_is_one_flask_page_without_javascript(self):
+    def test_home_is_university_lab_page_with_required_browser_features(self):
         response = self.client.get("/")
         html = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Flask AI Lab", html)
-        self.assertIn("กล้อง Realtime", html)
+        self.assertIn("Image Processing Laboratory", html)
+        self.assertIn("Realtime camera", html)
         self.assertIn("เปรียบเทียบคำหรือประโยค", html)
-        self.assertNotIn("<script", html)
-        self.assertNotIn("app.js", html)
+        self.assertIn("Embedding Vector", html)
+        self.assertIn("Usage history", html)
+        self.assertIn("drag", html.lower())
+        self.assertIn("indexeddb", html.lower())
+        self.assertIn("static/app.js", html)
+        self.assertNotIn("radial-gradient", html)
+
+    def test_home_exposes_status_and_history_controls(self):
+        html = self.client.get("/").get_data(as_text=True)
+
+        self.assertIn("global-health", html)
+        self.assertIn("clear-history", html)
+        self.assertIn("panel-system", html)
 
     def test_health_reports_both_models(self):
         response = self.client.get("/health")
@@ -164,6 +180,31 @@ class UnifiedFlaskAppTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("87.50%", response.get_data(as_text=True))
+
+    def test_compare_api_returns_json_similarity(self):
+        response = self.client.post(
+            "/api/compare",
+            json={"first_text": "I like cats", "second_text": "I love cats"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["percent"], 87.5)
+
+    def test_embedding_api_returns_vector_dimension_and_sum(self):
+        response = self.client.post("/embed", data={"text": "cat"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["dimension"], 3)
+        self.assertEqual(response.json["sum"], 1.5)
+        self.assertEqual(response.json["vector"], [0.25, 0.5, 0.75])
+
+    def test_sentiment_api_accepts_sentiment_text_form_field(self):
+        response = self.client.post(
+            "/api/sentiment", data={"sentiment_text": "I am happy"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["label"], "positive")
 
     def test_sentiment_form_renders_both_scores(self):
         response = self.client.post(

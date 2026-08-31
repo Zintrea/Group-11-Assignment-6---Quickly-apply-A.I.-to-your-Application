@@ -6,9 +6,9 @@
 ## เป้าหมายของ refactor
 
 รุ่นเดิมมี Flask Image Classifier ที่พอร์ต 5000 และ Text Embedder UI แยกด้วย
-Streamlit ที่พอร์ต 8501 หน้า Image Classifier ยังพึ่ง JavaScript สำหรับส่ง request
-และ render JSON รุ่นใหม่ย้าย model logic ออกจาก UI และใช้ Jinja forms กับ MJPEG
-เพื่อให้ browser ทำงานได้โดยไม่มี JavaScript
+Streamlit ที่พอร์ต 8501 รุ่นปัจจุบันรวมเป็น Flask เว็บเดียวที่พอร์ต 5000
+โดยแยก model logic ไว้ใน services และใช้ Vanilla JavaScript เฉพาะงานโต้ตอบ
+ใน browser เช่น tabs, fetch, localStorage และ IndexedDB
 
 ## ภาพรวม
 
@@ -42,7 +42,7 @@ OpenCV frame ใช้ classifier instance เดียวกัน การเ
 `services/camera_service.py` เปิด webcam หมายเลข 0 ที่ฝั่ง server และอ่าน frame ต่อเนื่อง
 แต่ละ frame ถูกส่งให้ ImageClassifierService จากนั้น OpenCV วาด Top 3 และ encode JPEG
 route `/video-feed` ส่งผลแบบ `multipart/x-mixed-replace` ทำให้ `<img>` แสดงภาพต่อเนื่องได้
-โดยไม่ใช้ JavaScript
+โดยไม่ต้องใช้ JavaScript ในการเปิด stream
 
 มี non-blocking stream lock เพื่อป้องกัน browser สองหน้าจับ webcam เดียวกันพร้อมกัน
 เมื่อ generator ปิด `finally` จะ release กล้องและคืน lock
@@ -50,8 +50,9 @@ route `/video-feed` ส่งผลแบบ `multipart/x-mixed-replace` ทำ�
 ## TextEmbedderService
 
 `services/text_service.py` โหลด Universal Sentence Encoder ครั้งเดียวผ่าน `@lru_cache`
-และใช้ lock ครอบ native embedder มีสอง public operations:
+และใช้ lock ครอบ native embedder มีสาม public operations:
 
+- `embed(value)` คืน float vector ที่ JSON แปลงได้
 - `compare(first, second)` คืน cosine similarity
 - `sentiment(value)` คืน label และ similarity กับ positive/negative anchors
 
@@ -64,12 +65,20 @@ anchors ถูก embed ครั้งเดียวตอนสร้าง s
 - `POST /image` decode และจำแนกภาพ แล้ว render HTML
 - `POST /compare` เปรียบเทียบข้อความ แล้ว render HTML
 - `POST /sentiment` ประเมินแนวโน้ม แล้ว render HTML
+- `POST /embed` คืน embedding vector, dimension และ checksum แบบ JSON
+- `POST /api/compare` คืน cosine similarity แบบ JSON สำหรับ browser
+- `POST /api/sentiment` คืน label และคะแนนสองฝั่งแบบ JSON สำหรับ browser
 - `GET /video-feed` ส่ง MJPEG จาก webcam
 - `GET /health` ตรวจไฟล์โมเดลทั้งสอง
 - `POST /classify` รักษา JSON API รุ่นเดิม
 
 Upload ถูกอ่านใน memory และ decode ด้วย `cv2.imdecode` จึงไม่ต้องสร้างไฟล์ชั่วคราว
 นอกจากตรวจนามสกุลแล้ว ระบบยังปฏิเสธ byte content ที่ไม่ใช่ภาพจริง
+
+`static/app.js` ใช้ IndexedDB object store `analyses` โดยเก็บรายการเรียงตามเวลา
+และลบรายการเก่าหลังรายการที่ 20 ทุกครั้งที่บันทึกใหม่ ภาพในประวัติเป็น preview
+JPEG ที่ย่อไม่เกิน 1280px เพื่อลดการใช้พื้นที่ browser ส่วน localStorage เก็บเฉพาะ
+ค่าฟอร์มและ panel ล่าสุด ไม่เก็บไฟล์ input ซึ่ง browser ไม่อนุญาตให้ restore
 
 ## Dependency injection และ tests
 

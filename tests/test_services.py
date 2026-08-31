@@ -19,9 +19,12 @@ class MediaPipeServiceIntegrationTests(unittest.TestCase):
         service = get_text_service()
         word_similarity = service.compare("cat", "kitten")
         sentence_similarity = service.compare("I like cats", "I love cats")
+        vector = service.embed("cat")
 
         self.assertIsInstance(word_similarity, float)
         self.assertIsInstance(sentence_similarity, float)
+        self.assertGreater(len(vector), 0)
+        self.assertTrue(all(isinstance(value, float) for value in vector))
 
     def test_sentiment_demo_returns_label_and_both_scores(self):
         result = get_text_service().sentiment("I am very happy today")
@@ -33,4 +36,3 @@ class MediaPipeServiceIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

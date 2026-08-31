@@ -63,9 +63,16 @@ http://127.0.0.1:5000
 1. เลือก JPG, JPEG หรือ PNG ขนาดไม่เกิน 10 MB
 2. เลือกผลลัพธ์ 3, 5 หรือ 10 อันดับ
 3. กด “วิเคราะห์รูปภาพ”
-4. หน้า Flask จะ reload และแสดงภาพพร้อมผลลัพธ์
+4. หน้าเว็บจะแสดงผลพร้อม preview และรายการคะแนนโดยไม่ต้อง reload
 
 ระบบ decode เนื้อหาภาพจริงก่อน inference ไฟล์ที่เปลี่ยนแต่นามสกุลจะถูกปฏิเสธ
+
+ผลการวิเคราะห์ภาพจะเก็บ preview ที่ย่อและบีบอัดไว้ใน IndexedDB ของ browser
+เพื่อแสดงใน “ประวัติการใช้งาน” สูงสุด 20 รายการ ไฟล์ต้นฉบับยังถูกส่งให้ Flask
+เฉพาะระหว่างการวิเคราะห์และไม่ถูกเก็บในโฟลเดอร์ uploads
+
+เมนูที่เปิดล่าสุดและค่าฟอร์ม (Top-k, ข้อความ embedding, ข้อความเปรียบเทียบ
+และข้อความ sentiment) จำไว้ใน localStorage ของ browser เครื่องนั้น
 
 ## เปรียบเทียบข้อความ
 
@@ -81,6 +88,11 @@ http://127.0.0.1:5000
 ```
 
 คะแนนสูงหมายถึง embedding มีทิศทางใกล้กัน ไม่ได้ยืนยันว่าความหมายเหมือนกันทุกบริบท
+
+## ดู embedding vector
+
+เปิดเมนู “Embedding vector” ใส่ข้อความ แล้วกด “สร้างเวกเตอร์” ระบบจะแสดงจำนวนมิติ,
+ผลรวมตัวเลข (checksum) และค่าเวกเตอร์เต็มในส่วนรายละเอียดที่เปิด/ปิดได้
 
 ## แนวโน้มอารมณ์
 
@@ -100,6 +112,14 @@ curl.exe http://127.0.0.1:5000/health
 
 ```powershell
 curl.exe -X POST -F "image=@samples/test.jpg" -F "max_results=3" http://127.0.0.1:5000/classify
+```
+
+Embedding และเครื่องมือข้อความสำหรับหน้าเว็บ:
+
+```powershell
+curl.exe -X POST -F "text=I like cats" http://127.0.0.1:5000/embed
+curl.exe -X POST -F "first_text=cat" -F "second_text=kitten" http://127.0.0.1:5000/api/compare
+curl.exe -X POST -F "sentiment_text=I am happy" http://127.0.0.1:5000/api/sentiment
 ```
 
 รัน CLI demo:

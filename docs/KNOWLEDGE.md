@@ -21,6 +21,9 @@
 | POST | `/image` | ผลจำแนกภาพใน HTML |
 | POST | `/compare` | cosine similarity ใน HTML |
 | POST | `/sentiment` | sentiment heuristic ใน HTML |
+| POST | `/embed` | embedding vector, dimension และ checksum แบบ JSON |
+| POST | `/api/compare` | cosine similarity แบบ JSON สำหรับ browser |
+| POST | `/api/sentiment` | sentiment heuristic แบบ JSON สำหรับ browser |
 | GET | `/health` | สถานะไฟล์โมเดลทั้งสองแบบ JSON |
 | POST | `/classify` | Image Classifier JSON API เดิม |
 
@@ -52,7 +55,15 @@
 | `get_text_service()` | singleton TextEmbedderService |
 | `compare()` | cosine similarity ของสองข้อความ |
 | `sentiment()` | similarity กับสอง anchors |
+| `embed()` | float embedding vector ของข้อความ |
 | `CameraStream.generate()` | MJPEG frame generator |
+
+## Browser state
+
+| พื้นที่ | ข้อมูล | ขอบเขต |
+|---|---|---|
+| `localStorage` | panel ล่าสุด, Top-k และค่าข้อความในฟอร์ม | ต่อ browser profile |
+| `IndexedDB` store `analyses` | preview ภาพและผลวิเคราะห์ภาพ/ข้อความ | สูงสุด 20 รายการ |
 
 ## HTTP errors
 

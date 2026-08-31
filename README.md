@@ -1,14 +1,17 @@
 # Group 11 — Unified Flask AI Lab
 
-เว็บ Flask หน้าเดียวสำหรับงาน MediaPipe สองโมเดล:
+เว็บ Flask หน้าเดียวในรูปแบบ University Lab Tool สำหรับงาน MediaPipe สองโมเดล:
 
 - จำแนกภาพจาก webcam แบบ realtime พร้อม Top 3 บนภาพ
-- อัปโหลด JPG/PNG เพื่อจำแนกภาพนิ่ง
+- อัปโหลด JPG/PNG พร้อม preview และ drag-and-drop เพื่อจำแนกภาพนิ่ง
+- แสดง embedding vector, จำนวนมิติ และ checksum ของข้อความ
 - เปรียบเทียบความหมายของคำหรือประโยคภาษาอังกฤษ
 - สาธิตแนวโน้มอารมณ์ด้วย similarity กับ positive/negative anchors
+- สถานะ Flask, โมเดล และ webcam
+- ประวัติผลวิเคราะห์ใน IndexedDB สูงสุด 20 รายการ พร้อมปุ่มล้างประวัติ
 
-Browser UI ใช้ HTML และ CSS ที่ render ด้วย Jinja โดยไม่ใช้ JavaScript
-การประมวลผลทั้งหมดเกิดในเครื่องที่รัน Flask
+Browser UI ใช้ Jinja, CSS และ Vanilla JavaScript เท่าที่จำเป็น
+การประมวลผลโมเดลทั้งหมดเกิดในเครื่องที่รัน Flask
 
 ## เริ่มใช้งาน
 
@@ -42,8 +45,9 @@ app.py                         Flask routes และ validation
 services/image_service.py      Image Classifier ที่โหลดครั้งเดียว
 services/text_service.py       Text Embedder และ similarity operations
 services/camera_service.py     Webcam, overlay และ MJPEG stream
-templates/index.html           หน้าเว็บรวมแบบ Jinja
-static/styles.css              responsive dark theme
+templates/index.html           หน้าเว็บ University Lab Tool แบบ Jinja
+static/styles.css              responsive university lab theme
+static/app.js                  tabs, fetch, localStorage และ IndexedDB history
 models/                        EfficientNet-Lite0
 text_enbedder/                 Universal Sentence Encoder model
 tests/                         unit, integration, camera และ launcher tests

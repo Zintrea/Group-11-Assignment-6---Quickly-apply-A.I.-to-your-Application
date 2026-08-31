@@ -53,6 +53,18 @@ class TextEmbedderService:
                 )
             )
 
+    def embed(self, value: str) -> list[float]:
+        """Return one text embedding as plain JSON-friendly floats."""
+        value = self._require_text(value, "text")
+        with self._lock:
+            embedding = self._embedder.embed(value).embeddings[0]
+            vector = getattr(embedding, "float_embedding", None)
+            if vector is None:
+                vector = getattr(embedding, "embedding", None)
+            if vector is None:
+                raise RuntimeError("text embedding vector is unavailable")
+            return [float(item) for item in vector]
+
     def sentiment(self, value: str) -> dict[str, str | float]:
         value = self._require_text(value, "text")
         with self._lock:
@@ -88,4 +100,3 @@ class TextEmbedderService:
 @lru_cache(maxsize=1)
 def get_text_service() -> TextEmbedderService:
     return TextEmbedderService()
-

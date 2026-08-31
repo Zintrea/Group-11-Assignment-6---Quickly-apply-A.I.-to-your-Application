@@ -3,202 +3,86 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#16181d">
-    <meta
-      name="description"
-      content="Flask AI Lab สำหรับจำแนกภาพแบบ realtime และวิเคราะห์ข้อความ"
-    >
-    <title>Flask AI Lab | Group 11</title>
+    <meta name="theme-color" content="#17365d">
+    <meta name="description" content="University lab tool สำหรับจำแนกภาพและวิเคราะห์ embedding ด้วย Flask">
+    <title>Image Processing Laboratory · Group 11</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   </head>
   <body>
-    <header class="site-header">
-      <a class="brand" href="{{ url_for('index') }}">
-        <span class="brand-mark">AI</span>
-        <span>
-          <strong>Flask AI Lab</strong>
-          <small>Group 11 · Assignment 6</small>
-        </span>
-      </a>
-      <nav aria-label="เมนูหลัก">
-        <a href="#realtime">กล้อง Realtime</a>
-        <a href="#upload">อัปโหลดภาพ</a>
-        <a href="#text-tools">วิเคราะห์ข้อความ</a>
-      </nav>
-    </header>
-
-    <main>
-      <section class="hero">
-        <p class="eyebrow">FLASK · MEDIAPIPE · OPENCV</p>
-        <h1>สองโมเดล AI<br>ในเว็บเดียว</h1>
-        <p>
-          จำแนกภาพจาก webcam แบบ realtime หรืออัปโหลดภาพนิ่ง
-          พร้อมเปรียบเทียบความหมายและประเมินแนวโน้มอารมณ์ของข้อความภาษาอังกฤษ
-        </p>
-        <div class="badges" aria-label="คุณสมบัติ">
-          <span>Flask ทั้งหมด</span>
-          <span>ไม่ใช้ JavaScript</span>
-          <span>ประมวลผลในเครื่อง</span>
+    <div class="app-shell">
+      <header class="app-header">
+        <a class="brand" href="{{ url_for('index') }}" aria-label="กลับหน้าหลัก">
+          <span class="brand-mark" aria-hidden="true">IP</span>
+          <span class="brand-copy"><strong>Image Processing Laboratory</strong><small>Group 11 · Assignment 6</small></span>
+        </a>
+        <div class="header-meta">
+          <span class="environment-label">Flask · MediaPipe · Local</span>
+          <span class="health-summary" id="global-health" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span data-health-label>กำลังตรวจสอบระบบ</span></span>
         </div>
-      </section>
+      </header>
 
-      <section class="section" id="realtime">
-        <div class="section-title">
-          <div>
-            <p class="eyebrow">01 · LIVE VISION</p>
-            <h2>กล้อง Realtime</h2>
+      <div class="app-layout">
+        <aside class="sidebar">
+          <div class="sidebar-heading">เครื่องมือ</div>
+          <nav class="side-nav" aria-label="เมนูเครื่องมือ">
+            <button class="nav-item is-active" type="button" data-panel="realtime" aria-current="page"><span class="nav-icon" aria-hidden="true">01</span><span><strong>Realtime camera</strong><small>webcam · Top 3</small></span></button>
+            <button class="nav-item" type="button" data-panel="image"><span class="nav-icon" aria-hidden="true">02</span><span><strong>Image classification</strong><small>upload · preview</small></span></button>
+            <button class="nav-item" type="button" data-panel="embedding"><span class="nav-icon" aria-hidden="true">03</span><span><strong>Embedding Vector</strong><small>text → numbers</small></span></button>
+            <button class="nav-item" type="button" data-panel="compare"><span class="nav-icon" aria-hidden="true">04</span><span><strong>Compare text</strong><small>cosine similarity</small></span></button>
+            <button class="nav-item" type="button" data-panel="sentiment"><span class="nav-icon" aria-hidden="true">05</span><span><strong>Sentiment tendency</strong><small>similarity heuristic</small></span></button>
+            <button class="nav-item" type="button" data-panel="history"><span class="nav-icon" aria-hidden="true">06</span><span><strong>Usage history</strong><small>เก็บใน browser</small></span></button>
+            <button class="nav-item" type="button" data-panel="system"><span class="nav-icon" aria-hidden="true">07</span><span><strong>System status</strong><small>health · models</small></span></button>
+          </nav>
+          <div class="sidebar-status" aria-label="สถานะบริการ">
+            <div class="sidebar-heading">สถานะบริการ</div>
+            <div class="mini-status" data-component-status="flask"><span class="status-dot" aria-hidden="true"></span><span>Flask server</span><strong>ตรวจสอบ</strong></div>
+            <div class="mini-status" data-component-status="image_model"><span class="status-dot" aria-hidden="true"></span><span>Image model</span><strong>ตรวจสอบ</strong></div>
+            <div class="mini-status" data-component-status="text_model"><span class="status-dot" aria-hidden="true"></span><span>Text model</span><strong>ตรวจสอบ</strong></div>
+            <div class="mini-status" data-component-status="camera"><span class="status-dot" aria-hidden="true"></span><span>Webcam</span><strong>รอใช้งาน</strong></div>
           </div>
-          <p>กล้องของคอมพิวเตอร์เครื่องที่รัน Flask · แสดงผล 3 อันดับบนภาพ</p>
-        </div>
-        <div class="camera-shell">
-          <img
-            src="{{ url_for('video_feed') }}"
-            alt="ภาพสดจาก webcam พร้อมผลจำแนกสามอันดับ"
-            width="960"
-            height="540"
-          >
-        </div>
-        <p class="hint">
-          หากกล้องเปิดไม่ได้ ให้ปิดโปรแกรมอื่นที่ใช้กล้องแล้วรีเฟรชหน้านี้
-          การออกจากหน้าเว็บจะหยุด stream โดยอัตโนมัติ
-        </p>
-      </section>
+        </aside>
 
-      <section class="section" id="upload">
-        <div class="section-title">
-          <div>
-            <p class="eyebrow">02 · STILL IMAGE</p>
-            <h2>อัปโหลดภาพนิ่ง</h2>
+        <main class="workspace">
+          <div class="workspace-heading">
+            <div><p class="breadcrumb">LAB / ASSIGNMENT 06</p><h1 id="panel-title">กล้อง Realtime</h1><p id="panel-description">ดูผลจำแนกจาก webcam ของเครื่องที่รัน Flask แบบต่อเนื่อง</p></div>
+            <div class="workspace-actions"><span class="history-counter" id="history-counter">ประวัติ 0/20</span><button class="secondary-button" id="clear-history" type="button">ล้างประวัติ</button></div>
           </div>
-          <p>รองรับ JPG, JPEG และ PNG สูงสุด {{ max_upload_mb }} MB</p>
-        </div>
 
-        <div class="two-column">
-          <form
-            class="card form-card"
-            action="{{ url_for('image_form') }}#upload"
-            method="post"
-            enctype="multipart/form-data"
-          >
-            <label for="image">เลือกรูปภาพ</label>
-            <input
-              id="image"
-              name="image"
-              type="file"
-              accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-              required
-            >
+          <section class="panel" id="panel-realtime" data-panel-view="realtime">
+            <div class="content-grid camera-grid">
+              <article class="card camera-card"><div class="card-header"><div><h2>ภาพจาก webcam</h2><p>Camera index 0 · server-side stream</p></div><span class="state-chip" id="camera-state">กำลังรอ stream</span></div><div class="video-frame"><img src="{{ url_for('video_feed') }}" alt="ภาพสดจาก webcam พร้อมผล Top 3" width="960" height="540"></div><p class="helper">Top 3 และคะแนนความมั่นใจถูกวาดบนภาพโดย OpenCV ถ้ากล้องไม่พร้อม ระบบจะแสดงข้อความสถานะแทน</p></article>
+              <aside class="card top3-card"><div class="card-header"><div><h2>Top 3</h2><p>ผลลัพธ์บนภาพ realtime</p></div></div><ol class="top3-guide"><li><span>01</span><div><strong>Label</strong><small>ชื่อหมวดหมู่ ImageNet</small></div></li><li><span>02</span><div><strong>Confidence</strong><small>คะแนนความมั่นใจของโมเดล</small></div></li><li><span>03</span><div><strong>Refresh</strong><small>ผลอัปเดตทุก frame</small></div></li></ol><div class="notice">ปิด Zoom, Teams หรือ Camera หากแย่งใช้งาน webcam อยู่</div></aside>
+            </div>
+          </section>
 
-            <label for="max-results">จำนวนผลลัพธ์</label>
-            <select id="max-results" name="max_results">
-              <option value="3">3 อันดับ</option>
-              <option value="5" selected>5 อันดับ</option>
-              <option value="10">10 อันดับ</option>
-            </select>
-            <button type="submit">วิเคราะห์รูปภาพ</button>
+          <section class="panel" id="panel-image" data-panel-view="image" hidden>
+            <div class="content-grid image-grid">
+              <form class="card form-card" id="classification-form" action="{{ url_for('image_form') }}#panel-image" method="post" enctype="multipart/form-data" data-max-upload-bytes="{{ max_upload_bytes }}">
+                <div class="card-header"><div><h2>เลือกภาพ</h2><p>JPG, JPEG หรือ PNG ไม่เกิน {{ max_upload_mb }} MB</p></div></div>
+                <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-controls="image-input" aria-describedby="drop-help" data-interaction="drag-and-drop"><input id="image-input" name="image" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden><span class="drop-symbol" aria-hidden="true">↑</span><strong>ลากไฟล์มาวางที่นี่</strong><span id="drop-help">หรือคลิกเพื่อเลือกจากเครื่อง (drag-and-drop)</span><small>ไฟล์จะถูกส่งไปยัง Flask ในเครื่องนี้เท่านั้น</small></div>
+                <figure class="selection-preview" id="image-preview" hidden><img id="preview-image" alt="ตัวอย่างภาพที่เลือก"><figcaption><strong id="preview-name"></strong><button class="text-button" id="remove-image" type="button">เลือกใหม่</button></figcaption></figure>
+                <div class="form-row"><label for="max-results">ผลลัพธ์สูงสุด<select id="max-results" name="max_results"><option value="3">3 อันดับ</option><option value="5" selected>5 อันดับ</option><option value="10">10 อันดับ</option></select></label><button class="primary-button" id="submit-button" type="submit">วิเคราะห์รูปภาพ</button></div>
+                <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+                {% if image_error %}<p class="message error" role="alert">{{ image_error }}</p>{% endif %}
+              </form>
+              <section class="card result-card" aria-labelledby="image-results-title"><div class="card-header"><div><h2 id="image-results-title">ผลการวิเคราะห์</h2><p>เรียงตามคะแนนความมั่นใจ</p></div></div><div class="empty-state" id="empty-state" {% if image_result %}hidden{% endif %}><span class="empty-mark" aria-hidden="true">—</span><strong>ยังไม่มีผลลัพธ์</strong><p>เลือกรูปภาพทางด้านซ้ายแล้วเริ่มวิเคราะห์</p></div><div class="results" id="results" {% if not image_result %}hidden{% endif %}><img class="analysis-image" id="analysis-image" src="{% if image_result %}{{ image_result.data_uri }}{% endif %}" alt="ภาพที่วิเคราะห์"><div class="result-summary"><span>ภาพที่วิเคราะห์</span><strong id="result-filename">{% if image_result %}{{ image_result.filename }}{% endif %}</strong></div><ol class="prediction-list" id="prediction-list">{% if image_result %}{% for prediction in image_result.predictions %}<li><div class="prediction-heading"><span><b>{{ "%02d"|format(loop.index) }}</b><strong>{{ prediction.label }}</strong></span><em>{{ "%.2f"|format(prediction.score * 100) }}%</em></div><div class="confidence-meter"><span style="width: {{ prediction.score * 100 }}%"></span></div></li>{% endfor %}{% endif %}</ol></div></section>
+            </div>
+          </section>
 
-            {% if image_error %}
-              <p class="message error" role="alert">{{ image_error }}</p>
-            {% endif %}
-          </form>
+          <section class="panel" id="panel-embedding" data-panel-view="embedding" hidden><div class="content-grid tool-grid"><form class="card form-card" id="embedding-form" action="{{ url_for('embed_api') }}" method="post"><div class="card-header"><div><h2>สร้าง embedding vector</h2><p>Universal Sentence Encoder · แนะนำข้อความภาษาอังกฤษ</p></div></div><label for="embedding-text">ข้อความ</label><textarea id="embedding-text" name="text" rows="7" placeholder="Do not open the door after midnight.">Do not open the door after midnight.</textarea><button class="primary-button" type="submit">สร้างเวกเตอร์</button><p class="form-message" id="embedding-message" role="status" aria-live="polite"></p></form><section class="card output-card" aria-labelledby="embedding-output-title"><div class="card-header"><div><h2 id="embedding-output-title">เวกเตอร์ผลลัพธ์</h2><p>แสดงค่าเต็มเมื่อกดเปิดรายละเอียด</p></div></div><div class="empty-state" id="embedding-empty"><span class="empty-mark" aria-hidden="true">—</span><strong>ยังไม่มีเวกเตอร์</strong><p>กรอกข้อความแล้วกดสร้างเวกเตอร์</p></div><div id="embedding-output" hidden><div class="metrics"><div><span>Dimension</span><strong id="embedding-dimension">—</strong></div><div><span>Checksum</span><strong id="embedding-sum">—</strong></div></div><details class="vector-details"><summary>ดูค่าเวกเตอร์ทั้งหมด</summary><code id="embedding-vector"></code></details></div></section></div></section>
 
-          <div class="card result-card">
-            {% if image_result %}
-              <img
-                class="uploaded-image"
-                src="{{ image_result.data_uri }}"
-                alt="ภาพที่อัปโหลด: {{ image_result.filename }}"
-              >
-              <p class="filename">{{ image_result.filename }}</p>
-              <ol class="prediction-list">
-                {% for prediction in image_result.predictions %}
-                  <li>
-                    <span>{{ loop.index }}. {{ prediction.label }}</span>
-                    <strong>{{ "%.2f"|format(prediction.score * 100) }}%</strong>
-                  </li>
-                {% endfor %}
-              </ol>
-            {% else %}
-              <div class="empty-state">
-                <strong>ยังไม่มีผลลัพธ์</strong>
-                <span>เลือกภาพแล้วกด “วิเคราะห์รูปภาพ”</span>
-              </div>
-            {% endif %}
-          </div>
-        </div>
-      </section>
+          <section class="panel" id="panel-compare" data-panel-view="compare" hidden><div class="content-grid tool-grid"><form class="card form-card" id="compare-form" action="{{ url_for('compare_form') }}#panel-compare" method="post"><div class="card-header"><div><h2>เปรียบเทียบคำหรือประโยค</h2><p>Cosine similarity จาก embedding ของข้อความสองชุด</p></div></div><label for="first-text">ข้อความที่ 1</label><textarea id="first-text" name="first_text" rows="5" required>{{ first_text }}</textarea><label for="second-text">ข้อความที่ 2</label><textarea id="second-text" name="second_text" rows="5" required>{{ second_text }}</textarea><button class="primary-button" type="submit">คำนวณความเหมือน</button><p class="form-message" id="compare-message" role="status" aria-live="polite"></p>{% if comparison_error %}<p class="message error" role="alert">{{ comparison_error }}</p>{% endif %}</form><section class="card output-card" aria-labelledby="compare-output-title"><div class="card-header"><div><h2 id="compare-output-title">คะแนนความเหมือน</h2><p>คะแนนสูงหมายถึงทิศทาง embedding ใกล้กัน</p></div></div><div class="empty-state" id="compare-empty" {% if comparison_result %}hidden{% endif %}><span class="empty-mark" aria-hidden="true">—</span><strong>ยังไม่มีผลลัพธ์</strong><p>ใส่ข้อความให้ครบทั้งสองช่อง</p></div><div id="compare-output" {% if not comparison_result %}hidden{% endif %}><div class="big-metric"><strong id="similarity-percent">{% if comparison_result %}{{ "%.2f"|format(comparison_result.percent) }}%{% else %}—{% endif %}</strong><span>cosine similarity</span></div><div class="confidence-meter large"><span id="similarity-meter" {% if comparison_result %}style="width: {{ comparison_result.percent }}%"{% endif %}></span></div></div></section></div></section>
 
-      <section class="section" id="text-tools">
-        <div class="section-title">
-          <div>
-            <p class="eyebrow">03 · TEXT EMBEDDING</p>
-            <h2>วิเคราะห์ข้อความ</h2>
-          </div>
-          <p>Universal Sentence Encoder · แนะนำข้อความภาษาอังกฤษ</p>
-        </div>
+          <section class="panel" id="panel-sentiment" data-panel-view="sentiment" hidden><div class="content-grid tool-grid"><form class="card form-card" id="sentiment-form" action="{{ url_for('sentiment_form') }}#panel-sentiment" method="post"><div class="card-header"><div><h2>แนวโน้มอารมณ์</h2><p>เปรียบเทียบกับ positive/negative anchors</p></div></div><label for="sentiment-text">ข้อความภาษาอังกฤษ</label><textarea id="sentiment-text" name="sentiment_text" rows="8" required>{{ sentiment_text }}</textarea><button class="primary-button" type="submit">วิเคราะห์แนวโน้ม</button><p class="form-message" id="sentiment-message" role="status" aria-live="polite"></p><p class="caveat">หมายเหตุ: ฟีเจอร์นี้เป็น similarity heuristic สำหรับสาธิต ไม่ใช่โมเดล sentiment classifier ที่ผ่านการฝึกโดยตรง</p>{% if sentiment_error %}<p class="message error" role="alert">{{ sentiment_error }}</p>{% endif %}</form><section class="card output-card" aria-labelledby="sentiment-output-title"><div class="card-header"><div><h2 id="sentiment-output-title">ผลแนวโน้ม</h2><p>คะแนนของทั้งสอง anchor</p></div></div><div class="empty-state" id="sentiment-empty" {% if sentiment_result %}hidden{% endif %}><span class="empty-mark" aria-hidden="true">—</span><strong>ยังไม่มีผลลัพธ์</strong><p>ใส่ข้อความแล้วเริ่มวิเคราะห์</p></div><div id="sentiment-output" {% if not sentiment_result %}hidden{% endif %}><div class="sentiment-label {% if sentiment_result %}{{ sentiment_result.label }}{% endif %}" id="sentiment-label">{% if sentiment_result %}{% if sentiment_result.label == "positive" %}แนวโน้มเชิงบวก (Positive){% else %}แนวโน้มเชิงลบ (Negative){% endif %}{% else %}—{% endif %}</div><div class="score-row"><span>Positive</span><div class="confidence-meter"><span id="positive-meter" {% if sentiment_result %}style="width: {{ sentiment_result.positive * 100 }}%"{% endif %}></span></div><strong id="positive-score">{% if sentiment_result %}Positive {{ "%.2f"|format(sentiment_result.positive * 100) }}%{% else %}—{% endif %}</strong></div><div class="score-row"><span>Negative</span><div class="confidence-meter"><span id="negative-meter" {% if sentiment_result %}style="width: {{ sentiment_result.negative * 100 }}%"{% endif %}></span></div><strong id="negative-score">{% if sentiment_result %}Negative {{ "%.2f"|format(sentiment_result.negative * 100) }}%{% else %}—{% endif %}</strong></div></div></section></div></section>
 
-        <div class="two-column text-grid">
-          <form
-            class="card form-card"
-            action="{{ url_for('compare_form') }}#text-tools"
-            method="post"
-          >
-            <h3>เปรียบเทียบคำหรือประโยค</h3>
-            <label for="first-text">ข้อความที่ 1</label>
-            <textarea id="first-text" name="first_text" required>{{ first_text }}</textarea>
-            <label for="second-text">ข้อความที่ 2</label>
-            <textarea id="second-text" name="second_text" required>{{ second_text }}</textarea>
-            <button type="submit">คำนวณความเหมือน</button>
+          <section class="panel" id="panel-history" data-panel-view="history" hidden><section class="card history-card" aria-labelledby="history-title"><div class="card-header"><div><h2 id="history-title">ประวัติการใช้งาน</h2><p>เก็บใน IndexedDB ของ browser เครื่องนี้ · สูงสุด 20 รายการ</p></div><button class="secondary-button" type="button" id="clear-history-inline">ล้างทั้งหมด</button></div><div class="empty-state" id="history-empty"><span class="empty-mark" aria-hidden="true">—</span><strong>ยังไม่มีประวัติ</strong><p>ผลการวิเคราะห์ใหม่จะถูกเพิ่มที่นี่โดยอัตโนมัติ</p></div><div class="history-list" id="history-list" hidden></div></section></section>
 
-            {% if comparison_error %}
-              <p class="message error" role="alert">{{ comparison_error }}</p>
-            {% endif %}
-            {% if comparison_result %}
-              <div class="metric">
-                <span>Cosine similarity</span>
-                <strong>{{ "%.2f"|format(comparison_result.percent) }}%</strong>
-              </div>
-            {% endif %}
-          </form>
+          <section class="panel" id="panel-system" data-panel-view="system" hidden><section class="card system-card" aria-labelledby="system-title"><div class="card-header"><div><h2 id="system-title">สถานะระบบและโมเดล</h2><p>ข้อมูลล่าสุดจาก Flask health endpoint</p></div><button class="secondary-button" id="refresh-health" type="button">ตรวจสอบอีกครั้ง</button></div><div class="system-table" id="system-table"></div><pre class="health-json" id="health-json" aria-label="ข้อมูล health JSON">กำลังโหลด…</pre></section></section>
 
-          <form
-            class="card form-card"
-            action="{{ url_for('sentiment_form') }}#text-tools"
-            method="post"
-          >
-            <h3>แนวโน้มอารมณ์</h3>
-            <p class="hint">
-              เปรียบเทียบกับประโยคตัวอย่างเชิงบวกและลบ
-              เป็น heuristic สำหรับสาธิต ไม่ใช่ sentiment classifier โดยตรง
-            </p>
-            <label for="sentiment-text">ข้อความภาษาอังกฤษ</label>
-            <textarea id="sentiment-text" name="sentiment_text" required>{{ sentiment_text }}</textarea>
-            <button type="submit">วิเคราะห์แนวโน้ม</button>
-
-            {% if sentiment_error %}
-              <p class="message error" role="alert">{{ sentiment_error }}</p>
-            {% endif %}
-            {% if sentiment_result %}
-              <div class="sentiment-result {{ sentiment_result.label }}">
-                <strong>
-                  {% if sentiment_result.label == "positive" %}
-                    แนวโน้มเชิงบวก (Positive)
-                  {% else %}
-                    แนวโน้มเชิงลบ (Negative)
-                  {% endif %}
-                </strong>
-                <span>Positive {{ "%.2f"|format(sentiment_result.positive * 100) }}%</span>
-                <span>Negative {{ "%.2f"|format(sentiment_result.negative * 100) }}%</span>
-              </div>
-            {% endif %}
-          </form>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      <span>Image Processing · Assignment 6</span>
-      <span>Flask + MediaPipe ทำงานภายในเครื่อง</span>
-    </footer>
+          <footer class="app-footer"><span>Image Processing · Assignment 6</span><span>รูปภาพและประวัติไม่ถูกส่งไปยังบริการภายนอก</span></footer>
+        </main>
+      </div>
+    </div>
   </body>
 </html>
