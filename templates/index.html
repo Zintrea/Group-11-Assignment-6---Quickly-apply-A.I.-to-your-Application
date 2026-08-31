@@ -3,148 +3,202 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1e1e1e">
+    <meta name="theme-color" content="#16181d">
     <meta
       name="description"
-      content="ระบบจำแนกรูปภาพด้วย MediaPipe และโมเดล EfficientNet-Lite0"
+      content="Flask AI Lab สำหรับจำแนกภาพแบบ realtime และวิเคราะห์ข้อความ"
     >
-    <title>AI Image Classifier | Group 11</title>
+    <title>Flask AI Lab | Group 11</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   </head>
   <body>
-    <main class="page-shell">
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="AI Image Classifier home">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" role="img">
-              <path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"></path>
-              <circle cx="12" cy="12" r="3.1"></circle>
-              <path d="m6.2 8.9 3.1 1.5M17.8 8.9l-3.1 1.5M12 15.2v3.3"></path>
-            </svg>
-          </span>
-          <span>
-            <strong>Vision Lab</strong>
-            <small>Group 11</small>
-          </span>
-        </a>
-        <div class="health" id="health-status" aria-live="polite">
-          <span class="health-dot"></span>
-          <span>กำลังตรวจสอบโมเดล</span>
-        </div>
-      </header>
+    <header class="site-header">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">AI</span>
+        <span>
+          <strong>Flask AI Lab</strong>
+          <small>Group 11 · Assignment 6</small>
+        </span>
+      </a>
+      <nav aria-label="เมนูหลัก">
+        <a href="#realtime">กล้อง Realtime</a>
+        <a href="#upload">อัปโหลดภาพ</a>
+        <a href="#text-tools">วิเคราะห์ข้อความ</a>
+      </nav>
+    </header>
 
-      <section class="hero" aria-labelledby="page-title">
-        <p class="eyebrow">MEDIAPIPE · EFFICIENTNET-LITE0</p>
-        <h1 id="page-title">AI Image Classifier</h1>
-        <p class="hero-copy">
-          อัปโหลดรูปภาพ แล้วให้โมเดล AI จำแนกวัตถุพร้อมแสดงคะแนนความมั่นใจ
-          การประมวลผลทั้งหมดเกิดขึ้นภายในเครื่องนี้
+    <main>
+      <section class="hero">
+        <p class="eyebrow">FLASK · MEDIAPIPE · OPENCV</p>
+        <h1>สองโมเดล AI<br>ในเว็บเดียว</h1>
+        <p>
+          จำแนกภาพจาก webcam แบบ realtime หรืออัปโหลดภาพนิ่ง
+          พร้อมเปรียบเทียบความหมายและประเมินแนวโน้มอารมณ์ของข้อความภาษาอังกฤษ
+        </p>
+        <div class="badges" aria-label="คุณสมบัติ">
+          <span>Flask ทั้งหมด</span>
+          <span>ไม่ใช้ JavaScript</span>
+          <span>ประมวลผลในเครื่อง</span>
+        </div>
+      </section>
+
+      <section class="section" id="realtime">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">01 · LIVE VISION</p>
+            <h2>กล้อง Realtime</h2>
+          </div>
+          <p>กล้องของคอมพิวเตอร์เครื่องที่รัน Flask · แสดงผล 3 อันดับบนภาพ</p>
+        </div>
+        <div class="camera-shell">
+          <img
+            src="{{ url_for('video_feed') }}"
+            alt="ภาพสดจาก webcam พร้อมผลจำแนกสามอันดับ"
+            width="960"
+            height="540"
+          >
+        </div>
+        <p class="hint">
+          หากกล้องเปิดไม่ได้ ให้ปิดโปรแกรมอื่นที่ใช้กล้องแล้วรีเฟรชหน้านี้
+          การออกจากหน้าเว็บจะหยุด stream โดยอัตโนมัติ
         </p>
       </section>
 
-      <section class="workspace">
-        <form
-          class="upload-card"
-          id="classification-form"
-          data-max-upload-bytes="{{ max_upload_bytes }}"
-          novalidate
-        >
-          <div class="section-heading">
-            <span class="step-number">01</span>
-            <div>
-              <h2>เลือกรูปภาพ</h2>
-              <p>รองรับ JPG, JPEG และ PNG ขนาดไม่เกิน {{ max_upload_mb }} MB</p>
-            </div>
+      <section class="section" id="upload">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">02 · STILL IMAGE</p>
+            <h2>อัปโหลดภาพนิ่ง</h2>
           </div>
+          <p>รองรับ JPG, JPEG และ PNG สูงสุด {{ max_upload_mb }} MB</p>
+        </div>
 
-          <div
-            class="drop-zone"
-            id="drop-zone"
-            role="button"
-            tabindex="0"
-            aria-controls="image-input"
+        <div class="two-column">
+          <form
+            class="card form-card"
+            action="{{ url_for('image_form') }}#upload"
+            method="post"
+            enctype="multipart/form-data"
           >
+            <label for="image">เลือกรูปภาพ</label>
             <input
-              id="image-input"
+              id="image"
               name="image"
               type="file"
               accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-              hidden
+              required
             >
-            <div class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path>
-                <path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path>
-              </svg>
-            </div>
-            <strong>ลากรูปมาวางที่นี่</strong>
-            <span>หรือคลิกเพื่อเลือกไฟล์จากเครื่อง</span>
-          </div>
 
-          <figure class="preview" id="image-preview" hidden>
-            <img id="preview-image" alt="ตัวอย่างรูปที่เลือก">
-            <figcaption>
-              <strong id="preview-name"></strong>
-              <button class="text-button" id="remove-image" type="button">
-                เลือกรูปใหม่
-              </button>
-            </figcaption>
-          </figure>
+            <label for="max-results">จำนวนผลลัพธ์</label>
+            <select id="max-results" name="max_results">
+              <option value="3">3 อันดับ</option>
+              <option value="5" selected>5 อันดับ</option>
+              <option value="10">10 อันดับ</option>
+            </select>
+            <button type="submit">วิเคราะห์รูปภาพ</button>
 
-          <div class="form-row">
-            <label for="max-results">
-              จำนวนผลลัพธ์
-              <select id="max-results" name="max_results">
-                <option value="3">3 อันดับ</option>
-                <option value="5" {% if default_max_results == 5 %}selected{% endif %}>
-                  5 อันดับ
-                </option>
-                <option value="10">10 อันดับ</option>
-              </select>
-            </label>
-            <button class="primary-button" id="submit-button" type="submit">
-              <span>วิเคราะห์รูปภาพ</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 18 6-6-6-6"></path>
-              </svg>
-            </button>
-          </div>
-          <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-        </form>
+            {% if image_error %}
+              <p class="message error" role="alert">{{ image_error }}</p>
+            {% endif %}
+          </form>
 
-        <section class="results-card" aria-labelledby="results-title">
-          <div class="section-heading">
-            <span class="step-number">02</span>
-            <div>
-              <h2 id="results-title">ผลการวิเคราะห์</h2>
-              <p>เรียงตามคะแนนความมั่นใจจากมากไปน้อย</p>
-            </div>
+          <div class="card result-card">
+            {% if image_result %}
+              <img
+                class="uploaded-image"
+                src="{{ image_result.data_uri }}"
+                alt="ภาพที่อัปโหลด: {{ image_result.filename }}"
+              >
+              <p class="filename">{{ image_result.filename }}</p>
+              <ol class="prediction-list">
+                {% for prediction in image_result.predictions %}
+                  <li>
+                    <span>{{ loop.index }}. {{ prediction.label }}</span>
+                    <strong>{{ "%.2f"|format(prediction.score * 100) }}%</strong>
+                  </li>
+                {% endfor %}
+              </ol>
+            {% else %}
+              <div class="empty-state">
+                <strong>ยังไม่มีผลลัพธ์</strong>
+                <span>เลือกภาพแล้วกด “วิเคราะห์รูปภาพ”</span>
+              </div>
+            {% endif %}
           </div>
-
-          <div class="empty-state" id="empty-state">
-            <div class="scan-graphic" aria-hidden="true">
-              <span></span>
-            </div>
-            <strong>ยังไม่มีผลลัพธ์</strong>
-            <p>เลือกรูปภาพทางด้านซ้ายแล้วกด “วิเคราะห์รูปภาพ”</p>
-          </div>
-
-          <div class="results" id="results" hidden>
-            <div class="result-summary">
-              <span>ภาพที่วิเคราะห์</span>
-              <strong id="result-filename"></strong>
-            </div>
-            <ol class="prediction-list" id="prediction-list"></ol>
-          </div>
-        </section>
+        </div>
       </section>
 
-      <footer>
-        <span>Image Processing · Assignment 6</span>
-        <span>MediaPipe runs locally — รูปภาพไม่ถูกส่งไปยังบริการภายนอก</span>
-      </footer>
+      <section class="section" id="text-tools">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">03 · TEXT EMBEDDING</p>
+            <h2>วิเคราะห์ข้อความ</h2>
+          </div>
+          <p>Universal Sentence Encoder · แนะนำข้อความภาษาอังกฤษ</p>
+        </div>
+
+        <div class="two-column text-grid">
+          <form
+            class="card form-card"
+            action="{{ url_for('compare_form') }}#text-tools"
+            method="post"
+          >
+            <h3>เปรียบเทียบคำหรือประโยค</h3>
+            <label for="first-text">ข้อความที่ 1</label>
+            <textarea id="first-text" name="first_text" required>{{ first_text }}</textarea>
+            <label for="second-text">ข้อความที่ 2</label>
+            <textarea id="second-text" name="second_text" required>{{ second_text }}</textarea>
+            <button type="submit">คำนวณความเหมือน</button>
+
+            {% if comparison_error %}
+              <p class="message error" role="alert">{{ comparison_error }}</p>
+            {% endif %}
+            {% if comparison_result %}
+              <div class="metric">
+                <span>Cosine similarity</span>
+                <strong>{{ "%.2f"|format(comparison_result.percent) }}%</strong>
+              </div>
+            {% endif %}
+          </form>
+
+          <form
+            class="card form-card"
+            action="{{ url_for('sentiment_form') }}#text-tools"
+            method="post"
+          >
+            <h3>แนวโน้มอารมณ์</h3>
+            <p class="hint">
+              เปรียบเทียบกับประโยคตัวอย่างเชิงบวกและลบ
+              เป็น heuristic สำหรับสาธิต ไม่ใช่ sentiment classifier โดยตรง
+            </p>
+            <label for="sentiment-text">ข้อความภาษาอังกฤษ</label>
+            <textarea id="sentiment-text" name="sentiment_text" required>{{ sentiment_text }}</textarea>
+            <button type="submit">วิเคราะห์แนวโน้ม</button>
+
+            {% if sentiment_error %}
+              <p class="message error" role="alert">{{ sentiment_error }}</p>
+            {% endif %}
+            {% if sentiment_result %}
+              <div class="sentiment-result {{ sentiment_result.label }}">
+                <strong>
+                  {% if sentiment_result.label == "positive" %}
+                    แนวโน้มเชิงบวก (Positive)
+                  {% else %}
+                    แนวโน้มเชิงลบ (Negative)
+                  {% endif %}
+                </strong>
+                <span>Positive {{ "%.2f"|format(sentiment_result.positive * 100) }}%</span>
+                <span>Negative {{ "%.2f"|format(sentiment_result.negative * 100) }}%</span>
+              </div>
+            {% endif %}
+          </form>
+        </div>
+      </section>
     </main>
-    <noscript>เว็บไซต์นี้ต้องเปิดใช้งาน JavaScript เพื่อส่งรูปภาพและแสดงผลลัพธ์</noscript>
+
+    <footer>
+      <span>Image Processing · Assignment 6</span>
+      <span>Flask + MediaPipe ทำงานภายในเครื่อง</span>
+    </footer>
   </body>
 </html>

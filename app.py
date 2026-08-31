@@ -1,120 +1,265 @@
-"""Flask web application for the MediaPipe image classifier."""
+"""Unified Flask application for realtime vision and text analysis."""
 
+import base64
 from pathlib import Path
+from threading import Lock
 from typing import Any
-from uuid import uuid4
 
-from flask import Flask, jsonify, render_template, request
+import cv2
+import numpy as np
+from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from image_classifier import MAX_RESULTS, MIN_RESULTS, MODEL_PATH, classify_image
+from services.camera_service import CameraStream
+from services.image_service import (
+    MAX_RESULTS,
+    MIN_RESULTS,
+    MODEL_PATH as IMAGE_MODEL_PATH,
+    get_image_service,
+)
+from services.text_service import MODEL_PATH as TEXT_MODEL_PATH
+from services.text_service import get_text_service
 
 
-PROJECT_DIR = Path(__file__).absolute().parent
-UPLOAD_DIR = PROJECT_DIR / "uploads"
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 DEFAULT_MAX_RESULTS = 5
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
+class UploadError(ValueError):
+    """A user-correctable image upload error."""
+
+
 def create_app(test_config: dict[str, Any] | None = None) -> Flask:
-    """Create and configure the Flask application."""
+    """Create the unified Flask application."""
     application = Flask(__name__)
     application.config.from_mapping(
         MAX_CONTENT_LENGTH=MAX_UPLOAD_BYTES,
-        UPLOAD_FOLDER=str(UPLOAD_DIR),
+        IMAGE_SERVICE_FACTORY=get_image_service,
+        TEXT_SERVICE_FACTORY=get_text_service,
+        CAMERA_STREAM_FACTORY=CameraStream,
     )
-
     if test_config:
         application.config.update(test_config)
 
-    Path(application.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    application.extensions["camera_stream_lock"] = Lock()
+
+    def image_service():
+        return application.config["IMAGE_SERVICE_FACTORY"]()
+
+    def text_service():
+        return application.config["TEXT_SERVICE_FACTORY"]()
+
+    def camera_stream() -> CameraStream:
+        with application.extensions["camera_stream_lock"]:
+            stream = application.extensions.get("camera_stream")
+            if stream is None:
+                stream = application.config["CAMERA_STREAM_FACTORY"](
+                    image_service()
+                )
+                application.extensions["camera_stream"] = stream
+            return stream
+
+    def render_page(**context):
+        defaults = {
+            "max_upload_mb": application.config["MAX_CONTENT_LENGTH"]
+            // (1024 * 1024),
+            "image_result": None,
+            "image_error": None,
+            "comparison_result": None,
+            "comparison_error": None,
+            "sentiment_result": None,
+            "sentiment_error": None,
+            "first_text": "I like cats",
+            "second_text": "I love cats",
+            "sentiment_text": "I am very happy and excited today!",
+        }
+        defaults.update(context)
+        return render_template("index.html", **defaults)
 
     @application.get("/")
     def index():
-        return render_template(
-            "index.html",
-            default_max_results=DEFAULT_MAX_RESULTS,
-            max_upload_bytes=application.config["MAX_CONTENT_LENGTH"],
-            max_upload_mb=application.config["MAX_CONTENT_LENGTH"] // (1024 * 1024),
+        return render_page()
+
+    @application.post("/image")
+    def image_form():
+        try:
+            frame, filename, data_uri = decode_uploaded_image()
+            max_results = parse_max_results(
+                request.form.get("max_results", DEFAULT_MAX_RESULTS)
+            )
+            predictions = image_service().classify_frame(
+                frame, max_results=max_results
+            )
+            return render_page(
+                image_result={
+                    "filename": filename,
+                    "data_uri": data_uri,
+                    "predictions": predictions,
+                }
+            )
+        except (UploadError, ValueError) as error:
+            return render_page(image_error=str(error)), 400
+        except RequestEntityTooLarge:
+            raise
+        except Exception:
+            application.logger.exception("Image classification failed")
+            return render_page(image_error="image classification failed"), 500
+
+    @application.post("/compare")
+    def compare_form():
+        first = request.form.get("first_text", "").strip()
+        second = request.form.get("second_text", "").strip()
+        try:
+            similarity = text_service().compare(first, second)
+            return render_page(
+                first_text=first,
+                second_text=second,
+                comparison_result={
+                    "similarity": similarity,
+                    "percent": similarity * 100,
+                },
+            )
+        except ValueError as error:
+            return render_page(
+                first_text=first,
+                second_text=second,
+                comparison_error=str(error),
+            ), 400
+        except Exception:
+            application.logger.exception("Text comparison failed")
+            return render_page(
+                first_text=first,
+                second_text=second,
+                comparison_error="text comparison failed",
+            ), 500
+
+    @application.post("/sentiment")
+    def sentiment_form():
+        value = request.form.get("sentiment_text", "").strip()
+        try:
+            result = text_service().sentiment(value)
+            return render_page(
+                sentiment_text=value,
+                sentiment_result=result,
+            )
+        except ValueError as error:
+            return render_page(
+                sentiment_text=value,
+                sentiment_error=str(error),
+            ), 400
+        except Exception:
+            application.logger.exception("Sentiment demo failed")
+            return render_page(
+                sentiment_text=value,
+                sentiment_error="sentiment analysis failed",
+            ), 500
+
+    @application.get("/video-feed")
+    def video_feed():
+        try:
+            frames = camera_stream().generate()
+        except Exception:
+            application.logger.exception("Webcam initialization failed")
+            frames = iter(
+                [CameraStream._encode_error_frame("Webcam unavailable")]
+            )
+        return Response(
+            frames,
+            mimetype="multipart/x-mixed-replace; boundary=frame",
         )
 
     @application.get("/health")
     def health():
-        model_available = MODEL_PATH.is_file()
-        payload = {
-            "status": "ok" if model_available else "unavailable",
-            "model": MODEL_PATH.name,
-            "model_available": model_available,
-        }
-        return jsonify(payload), 200 if model_available else 503
+        image_available = IMAGE_MODEL_PATH.is_file()
+        text_available = TEXT_MODEL_PATH.is_file()
+        models_available = image_available and text_available
+        return jsonify(
+            {
+                "status": "ok" if models_available else "unavailable",
+                "model": IMAGE_MODEL_PATH.name,
+                "model_available": image_available,
+                "text_model": TEXT_MODEL_PATH.name,
+                "text_model_available": text_available,
+            }
+        ), 200 if models_available else 503
 
     @application.post("/classify")
-    def classify():
-        if "image" not in request.files:
-            return jsonify({"error": "image field is required"}), 400
-
-        uploaded_image = request.files["image"]
-
-        if not uploaded_image.filename:
-            return jsonify({"error": "image filename is required"}), 400
-
-        suffix = Path(uploaded_image.filename).suffix.lower()
-
-        if suffix not in ALLOWED_EXTENSIONS:
-            return jsonify({"error": "only JPG and PNG images are allowed"}), 400
-
+    def classify_api():
         try:
-            max_results = int(
+            frame, filename, _data_uri = decode_uploaded_image()
+            max_results = parse_max_results(
                 request.form.get("max_results", DEFAULT_MAX_RESULTS)
             )
-        except (TypeError, ValueError):
-            return jsonify({"error": "max_results must be an integer"}), 400
-
-        if not MIN_RESULTS <= max_results <= MAX_RESULTS:
+            predictions = image_service().classify_frame(
+                frame, max_results=max_results
+            )
             return jsonify(
-                {
-                    "error": (
-                        f"max_results must be between {MIN_RESULTS} "
-                        f"and {MAX_RESULTS}"
-                    )
-                }
-            ), 400
-
-        upload_dir = Path(application.config["UPLOAD_FOLDER"])
-        upload_path = upload_dir / f"{uuid4().hex}{suffix}"
-
-        try:
-            uploaded_image.save(upload_path)
-
-            if upload_path.stat().st_size == 0:
-                return jsonify({"error": "uploaded image is empty"}), 400
-
-            predictions = classify_image(upload_path, max_results=max_results)
-            return jsonify(
-                {
-                    "filename": uploaded_image.filename,
-                    "predictions": predictions,
-                }
-            ), 200
+                {"filename": filename, "predictions": predictions}
+            )
+        except (UploadError, ValueError) as error:
+            return jsonify({"error": str(error)}), 400
+        except RequestEntityTooLarge:
+            raise
         except Exception:
             application.logger.exception("Image classification failed")
             return jsonify({"error": "image classification failed"}), 500
-        finally:
-            upload_path.unlink(missing_ok=True)
 
     @application.errorhandler(RequestEntityTooLarge)
     def handle_file_too_large(_error: RequestEntityTooLarge):
-        max_upload_mb = application.config["MAX_CONTENT_LENGTH"] // (1024 * 1024)
-        return jsonify(
-            {"error": f"image exceeds the {max_upload_mb} MB upload limit"}
-        ), 413
+        max_upload_mb = application.config["MAX_CONTENT_LENGTH"] // (
+            1024 * 1024
+        )
+        message = f"image exceeds the {max_upload_mb} MB upload limit"
+        if request.path == "/classify":
+            return jsonify({"error": message}), 413
+        return render_page(image_error=message), 413
 
     return application
+
+
+def parse_max_results(value: str | int) -> int:
+    try:
+        max_results = int(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError("max_results must be an integer") from error
+    if not MIN_RESULTS <= max_results <= MAX_RESULTS:
+        raise ValueError(
+            f"max_results must be between {MIN_RESULTS} and {MAX_RESULTS}"
+        )
+    return max_results
+
+
+def decode_uploaded_image():
+    if "image" not in request.files:
+        raise UploadError("image field is required")
+    uploaded_image = request.files["image"]
+    if not uploaded_image.filename:
+        raise UploadError("image filename is required")
+
+    suffix = Path(uploaded_image.filename).suffix.lower()
+    if suffix not in ALLOWED_EXTENSIONS:
+        raise UploadError("only JPG and PNG images are allowed")
+
+    image_bytes = uploaded_image.read()
+    if not image_bytes:
+        raise UploadError("uploaded image is empty")
+
+    encoded_array = np.frombuffer(image_bytes, dtype=np.uint8)
+    frame = cv2.imdecode(encoded_array, cv2.IMREAD_COLOR)
+    if frame is None:
+        raise UploadError("uploaded file is not a valid JPG or PNG image")
+
+    mime_type = "image/png" if suffix == ".png" else "image/jpeg"
+    data_uri = (
+        f"data:{mime_type};base64,"
+        f"{base64.b64encode(image_bytes).decode('ascii')}"
+    )
+    return frame, uploaded_image.filename, data_uri
 
 
 app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)
