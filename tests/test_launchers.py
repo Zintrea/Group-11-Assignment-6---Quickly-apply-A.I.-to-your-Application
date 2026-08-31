@@ -4,6 +4,7 @@ import unittest
 
 PROJECT_DIR = Path(__file__).absolute().parents[1]
 LAUNCHER_PATH = PROJECT_DIR / "launcher.ps1"
+VSCODE_LAUNCH_PATH = PROJECT_DIR / ".vscode" / "launch.json"
 IMAGE_BATCH_PATH = PROJECT_DIR / "เปิด Image Classifier.bat"
 TEXT_BATCH_PATH = PROJECT_DIR / "เปิด Text Embedder.bat"
 
@@ -38,6 +39,22 @@ class UnifiedLauncherTests(unittest.TestCase):
         self.assertNotIn('"text" {', runtime)
         self.assertNotIn("streamlit", requirements.lower())
         self.assertIn("opencv-contrib-python", requirements)
+
+    def test_vscode_f5_launches_the_unified_flask_app(self):
+        import json
+
+        launch_config = json.loads(
+            VSCODE_LAUNCH_PATH.read_text(encoding="utf-8")
+        )
+        configuration = launch_config["configurations"][0]
+
+        self.assertEqual(configuration["name"], "เปิด Unified Flask AI Lab")
+        self.assertEqual(configuration["type"], "PowerShell")
+        self.assertEqual(configuration["request"], "launch")
+        self.assertEqual(
+            configuration["script"], "${workspaceFolder}\\launcher.ps1"
+        )
+        self.assertEqual(configuration["args"], ["-App", "image"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "เปิด Unified Flask AI Lab",
+      "type": "PowerShell",
+      "request": "launch",
+      "script": "${workspaceFolder}\\launcher.ps1",
+      "args": ["-App", "image"],
+      "createTemporaryIntegratedConsole": true
+    }
+  ]
+}

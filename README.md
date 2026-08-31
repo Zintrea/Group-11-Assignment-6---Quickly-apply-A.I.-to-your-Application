@@ -12,6 +12,9 @@ Browser UI ใช้ HTML และ CSS ที่ render ด้วย Jinja โ�
 
 ## เริ่มใช้งาน
 
+หากเปิดโปรเจกต์ใน VS Code ให้กด `F5` ได้ทันที VS Code จะเรียก configuration
+`เปิด Unified Flask AI Lab` แล้วเตรียม environment และเปิดเว็บให้อัตโนมัติ
+
 วิธีง่ายที่สุดคือดับเบิลคลิกไฟล์ใดไฟล์หนึ่ง ทั้งสองไฟล์เปิดเว็บเดียวกัน:
 
 - `เปิด Image Classifier.bat`

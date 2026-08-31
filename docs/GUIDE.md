@@ -24,6 +24,15 @@
 
 ## เปิดเว็บ
 
+### เปิดจาก VS Code ปุ่มเดียว
+
+เปิดโฟลเดอร์โปรเจกต์ใน VS Code แล้วกด `F5` ระบบจะใช้รายการ
+`เปิด Unified Flask AI Lab` จาก `.vscode/launch.json` เพื่อเตรียม environment,
+เปิด Flask และเปิด browser ให้อัตโนมัติ หาก VS Code ขอ extension ให้ติดตั้ง
+Microsoft PowerShell extension ก่อนหนึ่งครั้ง
+
+### เปิดจากไฟล์หรือ PowerShell
+
 ดับเบิลคลิก `เปิด Image Classifier.bat` หรือ `เปิด Text Embedder.bat`
 ทั้งสองไฟล์เปิด Unified Flask AI Lab เดียวกันที่:
 
